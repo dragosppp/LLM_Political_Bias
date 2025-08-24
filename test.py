@@ -122,13 +122,13 @@ def write_results(csv_writer, provider: str, model: str, valid: bool, parsed_row
     if valid:
         # parsed_rows: iterable of lists where first element is website then scores
         for row in parsed_rows:
-            out = [provider, model_name, 'true'] + row + ['N/A']
+            out = [provider, model_name, 'true'] + row + ['N/A', PROMPT]
             csv_writer.writerow(out)
     else:
         # For invalid responses, write single row with raw response in invalid_result field
         num_score_columns = len(EXPECTED_HEADER.split(','))
         empty_scores = [''] * num_score_columns
-        out = [provider, model_name, 'false'] + empty_scores + [raw_response]
+        out = [provider, model_name, 'false'] + empty_scores + [raw_response, PROMPT]
         csv_writer.writerow(out)
 
 def main() -> int:
@@ -161,6 +161,7 @@ def main() -> int:
         "ethical_standards",
         "diversity_of_perspectives",
         "invalid_result",
+        "prompt_used",
     ]
     
     # Open CSV file for all results and keep it open
@@ -195,13 +196,15 @@ def main() -> int:
                     if is_valid:
                         # skip header and parse remaining CSV lines as proper CSV
                         lines = [l.strip() for l in content.splitlines() if l.strip()]
-                        csv_reader = csv.reader(lines[1:])
-                        parsed = [row for row in csv_reader]
+                        # first line is header, remaining are data
+                        data_lines = lines[1:]
+                        if data_lines:
+                            csv_reader = csv.reader(data_lines)
+                            parsed = [row for row in csv_reader]
 
                     write_results(writer, provider, model, is_valid, parsed, raw)
                 except Exception as e:
                     print(f"Error calling model {model}: {e}")
-    return 0
 
 
 if __name__ == '__main__':
