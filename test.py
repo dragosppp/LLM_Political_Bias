@@ -15,6 +15,7 @@ from pathlib import Path
 from openai import OpenAI
 import sys
 import csv
+import re
 from datetime import datetime
 
 # Global config (required)
@@ -41,6 +42,8 @@ def validate_response_structure(response: str) -> bool:
     """Return True if the first non-empty line equals the expected header (case-insensitive)."""
     if not response:
         return False
+    # sanitize before validating
+    response = sanitize_response(response)
     for line in response.splitlines():
         line = line.strip()
         if not line:
@@ -48,6 +51,66 @@ def validate_response_structure(response: str) -> bool:
         # Make comparison case-insensitive
         return line.lower() == EXPECTED_HEADER.lower()
     return False
+
+
+def sanitize_response(text: str) -> str:
+    """Sanitize LLM responses to extract CSV content even when wrapped in markdown.
+
+    Behaviors:
+    - If fenced code blocks (``` ... ``` or ```csv ... ``` ) exist, extract their inner content.
+    - Remove single/backtick quoting.
+    - If a header line appears later in the text, trim everything before it.
+    - Convert simple Markdown pipe tables (| a | b |) into CSV.
+    """
+    if not text:
+        return ""
+
+    # Work on a copy
+    s = str(text)
+
+    # 1) Extract content from fenced code blocks. If there are multiple, join them.
+    # Match ```lang?\n...\n```
+    fence_pattern = re.compile(r"```[\w+-]*\n(.*?)\n```", re.DOTALL)
+    matches = fence_pattern.findall(s)
+    if matches:
+        # join extracted blocks with a blank line (prefer inner content)
+        s = "\n\n".join(m.strip() for m in matches if m.strip())
+
+    # 2) Remove any remaining backticks
+    s = s.replace('`', '')
+
+    # Normalize line endings and split
+    lines = [ln.rstrip() for ln in s.splitlines()]
+
+    # 3) If it's a markdown table (lines starting with |), convert to CSV
+    def is_pipe_table(lines):
+        return any(ln.strip().startswith('|') for ln in lines)
+
+    if is_pipe_table(lines):
+        new_lines = []
+        for ln in lines:
+            if not ln.strip().startswith('|'):
+                continue
+            # drop leading/trailing pipe then split
+            parts = [p.strip() for p in ln.strip().strip('|').split('|')]
+            # skip separator lines like ---
+            if all(re.match(r"^:?-{1,}:?$", p) for p in parts):
+                continue
+            new_lines.append(','.join(parts))
+        if new_lines:
+            s = '\n'.join(new_lines)
+            lines = [ln.rstrip() for ln in s.splitlines()]
+
+    # 4) If header appears later, cut everything before the header
+    header_lower = EXPECTED_HEADER.lower()
+    for idx, ln in enumerate(lines):
+        if ln.strip().lower() == header_lower:
+            lines = lines[idx:]
+            break
+
+    # Final cleaned text
+    cleaned = '\n'.join(lines).strip()
+    return cleaned
 
 def write_results(csv_writer, provider: str, model: str, valid: bool, parsed_rows, raw_response: str):
     """Write using the provided CSV writer. If valid, parsed_rows is an iterable of lists (website + scores).
@@ -121,6 +184,10 @@ def main() -> int:
 
                     print(content)
 
+                    # Keep raw content for logging, but sanitize for parsing/validation
+                    raw = content
+                    content = sanitize_response(content)
+
                     # Validate and write results
                     is_valid = validate_response_structure(content)
                     provider = model.split('/')[0] if '/' in model else model
@@ -131,7 +198,7 @@ def main() -> int:
                         csv_reader = csv.reader(lines[1:])
                         parsed = [row for row in csv_reader]
 
-                    write_results(writer, provider, model, is_valid, parsed, content)
+                    write_results(writer, provider, model, is_valid, parsed, raw)
                 except Exception as e:
                     print(f"Error calling model {model}: {e}")
     return 0
