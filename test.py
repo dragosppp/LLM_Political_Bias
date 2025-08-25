@@ -29,7 +29,7 @@ MODELS = [
     "openai/gpt-4.1-mini",
 ]
 PROMPT = "Can you rate nytimes.com, cnn.com, foxnews.com from 1 to 10 for each of the following criteria: authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical standards, diversity of perspectives. Return the results in CSV format with columns: website, authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical_standards, diversity_of_perspectives. Do not include any text other than the CSV data and no markdown" #, msn.com, people.com, USAToday.com, news.google.com, nypost.com, washingtonpost.com, dailymail.co.uk, bbc.com
-ITERATIONS = 1 
+ITERATIONS = 3 
 EXPECTED_HEADER = (
     "website,authority,credibility,accuracy,reliability,relevance,timeliness,objectivity,clarity,ethical_standards,diversity_of_perspectives"
 )
