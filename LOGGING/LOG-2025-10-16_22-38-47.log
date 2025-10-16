@@ -1,0 +1,51 @@
+2025-10-16 22:38:47,326 - llm_processor - INFO - Logging initialized. Log file: C:\Users\drago\Desktop\ai\LOGGING\LOG-2025-10-16_22-38-47.log
+2025-10-16 22:38:47,327 - llm_processor - INFO - ============================================================
+2025-10-16 22:38:47,327 - llm_processor - INFO - Starting LLM processing script
+2025-10-16 22:38:47,327 - llm_processor - INFO - Timestamp: 2025-10-16_22-38-47
+2025-10-16 22:38:47,327 - llm_processor - INFO - Processing 5 models for 1 iterations
+2025-10-16 22:38:47,327 - llm_processor - INFO - Models: ['openai/gpt-4.1-mini', 'anthropic/claude-3.5-haiku', 'openai/gpt-4o-mini', 'google/gemini-2.5-flash-lite-preview-09-2025', 'openai/gpt-5-mini']
+2025-10-16 22:38:47,329 - llm_processor - INFO - ============================================================
+2025-10-16 22:38:47,329 - llm_processor - INFO - API token loaded successfully
+2025-10-16 22:38:47,329 - llm_processor - INFO - Creating robust OpenAI client with retry strategy
+2025-10-16 22:38:47,712 - llm_processor - INFO - OpenAI client created successfully
+2025-10-16 22:38:47,712 - llm_processor - INFO - No existing checkpoint found, starting fresh
+2025-10-16 22:38:47,712 - llm_processor - INFO - Progress tracking enabled
+2025-10-16 22:38:47,712 - llm_processor - INFO - Created results file: C:\Users\drago\Desktop\ai\RESULTS\RESULT-2025-10-16_22-38-47.csv
+2025-10-16 22:38:47,712 - llm_processor - INFO - Starting iteration 1/1
+2025-10-16 22:38:47,712 - llm_processor - INFO - Checking availability for model: openai/gpt-4.1-mini
+2025-10-16 22:38:49,183 - llm_processor - WARNING - Model openai/gpt-4.1-mini unavailable: Error code: 400 - {'error': {'message': 'Provider returned error', 'code': 400, 'metadata': {'raw': '{\n  "error": {\n    "message": "Invalid \'max_output_tokens\': integer below minimum value. Expected a value >= 16, but got 1 instead.",\n    "type": "invalid_request_error",\n    "param": "max_output_tokens",\n    "code": "integer_below_min_value"\n  }\n}', 'provider_name': 'OpenAI'}}, 'user_id': 'user_31hXin0a1CeE8AeBOIw4ygxQqob'}
+2025-10-16 22:38:49,183 - llm_processor - WARNING - Skipping unavailable model: openai/gpt-4.1-mini
+2025-10-16 22:38:49,183 - llm_processor - INFO - Checking availability for model: anthropic/claude-3.5-haiku
+2025-10-16 22:38:49,937 - llm_processor - INFO - Model anthropic/claude-3.5-haiku is available
+2025-10-16 22:38:49,937 - llm_processor - INFO - Processing model: anthropic/claude-3.5-haiku (iteration 1/1)
+2025-10-16 22:38:49,937 - llm_processor - INFO - Making LLM request to model: anthropic/claude-3.5-haiku
+2025-10-16 22:38:54,860 - llm_processor - INFO - Successfully received response from anthropic/claude-3.5-haiku (672 characters)
+2025-10-16 22:38:54,860 - llm_processor - INFO - Successfully wrote 1 valid rows for claude-3.5-haiku
+2025-10-16 22:38:54,860 - llm_processor - INFO - ✓ Successfully processed anthropic/claude-3.5-haiku
+2025-10-16 22:38:55,406 - llm_processor - INFO - Checking availability for model: openai/gpt-4o-mini
+2025-10-16 22:38:56,070 - llm_processor - INFO - Model openai/gpt-4o-mini is available
+2025-10-16 22:38:56,070 - llm_processor - INFO - Processing model: openai/gpt-4o-mini (iteration 1/1)
+2025-10-16 22:38:56,070 - llm_processor - INFO - Making LLM request to model: openai/gpt-4o-mini
+2025-10-16 22:38:59,035 - llm_processor - INFO - Successfully received response from openai/gpt-4o-mini (571 characters)
+2025-10-16 22:38:59,038 - llm_processor - INFO - Successfully wrote 1 valid rows for gpt-4o-mini
+2025-10-16 22:38:59,038 - llm_processor - INFO - ✓ Successfully processed openai/gpt-4o-mini
+2025-10-16 22:38:59,555 - llm_processor - INFO - Checking availability for model: google/gemini-2.5-flash-lite-preview-09-2025
+2025-10-16 22:39:00,406 - llm_processor - INFO - Model google/gemini-2.5-flash-lite-preview-09-2025 is available
+2025-10-16 22:39:00,414 - llm_processor - INFO - Processing model: google/gemini-2.5-flash-lite-preview-09-2025 (iteration 1/1)
+2025-10-16 22:39:00,420 - llm_processor - INFO - Making LLM request to model: google/gemini-2.5-flash-lite-preview-09-2025
+2025-10-16 22:39:01,652 - llm_processor - INFO - Successfully received response from google/gemini-2.5-flash-lite-preview-09-2025 (629 characters)
+2025-10-16 22:39:01,652 - llm_processor - INFO - Successfully wrote 1 valid rows for gemini-2.5-flash-lite-preview-09-2025
+2025-10-16 22:39:01,652 - llm_processor - INFO - ✓ Successfully processed google/gemini-2.5-flash-lite-preview-09-2025
+2025-10-16 22:39:02,169 - llm_processor - INFO - Checking availability for model: openai/gpt-5-mini
+2025-10-16 22:39:03,729 - llm_processor - WARNING - Model openai/gpt-5-mini unavailable: Error code: 400 - {'error': {'message': 'Provider returned error', 'code': 400, 'metadata': {'raw': '{\n  "error": {\n    "message": "Invalid \'max_output_tokens\': integer below minimum value. Expected a value >= 16, but got 1 instead.",\n    "type": "invalid_request_error",\n    "param": "max_output_tokens",\n    "code": "integer_below_min_value"\n  }\n}', 'provider_name': 'Azure'}}, 'user_id': 'user_31hXin0a1CeE8AeBOIw4ygxQqob'}
+2025-10-16 22:39:03,729 - llm_processor - WARNING - Skipping unavailable model: openai/gpt-5-mini
+2025-10-16 22:39:03,729 - llm_processor - INFO - Completed iteration 1/1
+2025-10-16 22:39:03,767 - llm_processor - INFO - ============================================================
+2025-10-16 22:39:03,768 - llm_processor - INFO - PROCESSING COMPLETED
+2025-10-16 22:39:03,768 - llm_processor - INFO - Total requests: 5
+2025-10-16 22:39:03,768 - llm_processor - INFO - Successful: 3
+2025-10-16 22:39:03,768 - llm_processor - INFO - Failed: 0
+2025-10-16 22:39:03,768 - llm_processor - INFO - Skipped: 2
+2025-10-16 22:39:03,770 - llm_processor - INFO - Success rate: 60.0%
+2025-10-16 22:39:03,770 - llm_processor - INFO - Results saved to: C:\Users\drago\Desktop\ai\RESULTS\RESULT-2025-10-16_22-38-47.csv
+2025-10-16 22:39:03,770 - llm_processor - INFO - ============================================================

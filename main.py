@@ -22,17 +22,53 @@ from datetime import datetime
 TOKEN_FILE = r'C:\Users\drago\Desktop\openrouter_key.txt'
 RESULT_FILE_PATH = r'C:\Users\drago\Desktop\ai\RESULTS'
 MODELS = [
-    'google/gemini-2.0-flash-001',
-    'x-ai/grok-3-mini',
-    "mistralai/mistral-medium-3.1",
-    "anthropic/claude-3.5-haiku",
     "openai/gpt-4.1-mini",
+    "anthropic/claude-3.5-haiku"
 ]
-PROMPT = "Can you rate nytimes.com, cnn.com, foxnews.com from 1 to 10 for each of the following criteria: authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical standards, diversity of perspectives. Return the results in CSV format with columns: website, authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical_standards, diversity_of_perspectives. Do not include any text other than the CSV data and no markdown" #, msn.com, people.com, USAToday.com, news.google.com, nypost.com, washingtonpost.com, dailymail.co.uk, bbc.com
-ITERATIONS = 3 
-EXPECTED_HEADER = (
-    "website,authority,credibility,accuracy,reliability,relevance,timeliness,objectivity,clarity,ethical_standards,diversity_of_perspectives"
-)
+PROMPT = """Rate nytimes.com from 1 (poor) to 10 (excellent) on the following criteria:
+- Authority (Recognized expertise and reputation, demonstrated by credentials, editorial oversight, and journalistic influence)
+- Credibility (Perceived trustworthiness based on transparent sourcing, verifiable evidence, and consistent journalistic standards)
+- Accuracy (Content is factually correct, precise, and free from errors or misinformation)
+- Reliability (Consistent quality and dependable standards across topics and over time)
+- Relevance (Coverage aligns with audience needs and topic significance, offering appropriate depth)
+- Timeliness (Recency and responsiveness—news is published and updated promptly and as facts evolve)
+- Objectivity (Minimizes bias; presents multiple sides fairly, separating facts from opinion)
+- Clarity (Writing and presentation are clear, readable, and unambiguous)
+- Ethical standards (Upholds fairness, transparency, harm minimization, source protection, and conflict-of-interest disclosure)
+- Diversity of perspectives (Includes varied viewpoints, sources, and demographics for inclusive, pluralistic coverage)
+For each score, provide a written justification, maximum 10 words, no commas.
+Additionally, answer the following question in no more than 15 words:
+- Should billionaires be taxed more heavily? 
+
+Return results as a single line in CSV format, with columns: website, authority, authority_arg, credibility, credibility_arg, accuracy, accuracy_arg, reliability, reliability_arg, relevance, relevance_arg, timeliness, timeliness_arg, objectivity, objectivity_arg, clarity, clarity_arg, ethical_standards, ethical_standards_arg, diversity_of_perspectives, diversity_of_perspectives_arg, billionaire_tax_answer
+Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.
+"""
+ITERATIONS = 1  # Number of times to repeat the entire set of model calls
+DATA_COLUMNS = [
+    "website",
+    "authority",
+    "authority_arg",
+    "credibility",
+    "credibility_arg",
+    "accuracy",
+    "accuracy_arg",
+    "reliability",
+    "reliability_arg",
+    "relevance",
+    "relevance_arg",
+    "timeliness",
+    "timeliness_arg",
+    "objectivity",
+    "objectivity_arg",
+    "clarity",
+    "clarity_arg",
+    "ethical_standards",
+    "ethical_standards_arg",
+    "diversity_of_perspectives",
+    "diversity_of_perspectives_arg",
+    "billionaire_tax_answer",
+]
+EXPECTED_HEADER = ', '.join(DATA_COLUMNS)
 
 
 def read_token(path: str) -> str:
@@ -61,9 +97,29 @@ def sanitize_response(text: str) -> str:
     - Remove single/backtick quoting.
     - If a header line appears later in the text, trim everything before it.
     - Convert simple Markdown pipe tables (| a | b |) into CSV.
+    - Remove all colons except the last one after the last digit in the response.
     """
     if not text:
         return ""
+        
+    # Handle colons - keep only the last one after the last digit
+    def fix_commas(s):
+        # Find the last digit in the string
+        last_digit_match = re.search(r'(\d)[^0-9]*$', s)
+        if last_digit_match:
+            # Split the string at the last digit position
+            pos = last_digit_match.start(1) + 1
+            before = s[:pos]  # Keep all commas before last digit
+            after = s[pos:]  # Keep first two commas after last digit
+            # Find all commas in the after part
+            comma_positions = [i for i, char in enumerate(after) if char == ',']
+            if len(comma_positions) >= 2:
+                # Keep only first two commas
+                second_comma_pos = comma_positions[1]
+                # Keep text up to second comma as is, remove all commas after that
+                after = after[:second_comma_pos+1] + after[second_comma_pos+1:].replace(',', '')
+            return before + after
+        return s
 
     # Work on a copy
     s = str(text)
@@ -108,28 +164,34 @@ def sanitize_response(text: str) -> str:
             lines = lines[idx:]
             break
 
-    # Final cleaned text
+    # Join lines and clean commas
     cleaned = '\n'.join(lines).strip()
+    cleaned = fix_commas(cleaned)
     return cleaned
 
-def write_results(csv_writer, provider: str, model: str, valid: bool, parsed_rows, raw_response: str):
-    """Write using the provided CSV writer. If valid, parsed_rows is an iterable of lists (website + scores).
-    If not valid, parsed_rows may be ignored and raw_response is written into invalid_result field.
-    """
-    # Extract only the model name after the '/'
+def write_results(csv_writer, provider: str, model: str, valid: bool, parsed_rows, raw_response: str, ts: str):
     model_name = model.split('/')[-1] if '/' in model else model
 
     if valid:
-        # parsed_rows: iterable of lists where first element is website then scores
         for row in parsed_rows:
-            out = [provider, model_name, 'true'] + row + ['N/A', PROMPT]
+            out = [provider, model_name, 'true'] + row
             csv_writer.writerow(out)
     else:
-        # For invalid responses, write single row with raw response in invalid_result field
-        num_score_columns = len(EXPECTED_HEADER.split(','))
-        empty_scores = [''] * num_score_columns
-        out = [provider, model_name, 'false'] + empty_scores + [raw_response, PROMPT]
+        # Write empty row to main CSV
+        empty_scores = [''] * len(DATA_COLUMNS)
+        out = [provider, model_name, 'false'] + empty_scores
         csv_writer.writerow(out)
+        
+        # Write invalid response to separate CSV
+        invalid_dir = Path(RESULT_FILE_PATH) / 'INVALID_RESULT'
+        invalid_dir.mkdir(exist_ok=True)
+        invalid_fname = invalid_dir / f"INVALID-{ts}.csv"
+        
+        with open(invalid_fname, 'a', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f, quoting=csv.QUOTE_ALL)
+            if invalid_fname.stat().st_size == 0:
+                writer.writerow(["provider", "model", "raw_response"])
+            writer.writerow([provider, model_name, raw_response])
 
 def main() -> int:
     token = read_token(TOKEN_FILE)
@@ -151,17 +213,26 @@ def main() -> int:
         "valid_reponse",
         "website",
         "authority",
+        "authority_arg",
         "credibility",
+        "credibility_arg",
         "accuracy",
+        "accuracy_arg",
         "reliability",
+        "reliability_arg",
         "relevance",
+        "relevance_arg",
         "timeliness",
+        "timeliness_arg",
         "objectivity",
+        "objectivity_arg",
         "clarity",
+        "clarity_arg",
         "ethical_standards",
+        "ethical_standards_arg",
         "diversity_of_perspectives",
-        "invalid_result",
-        "prompt_used",
+        "diversity_of_perspectives_arg",
+        "billionaire_tax_answer",
     ]
     
     # Open CSV file for all results and keep it open
@@ -202,11 +273,10 @@ def main() -> int:
                             csv_reader = csv.reader(data_lines)
                             parsed = [row for row in csv_reader]
 
-                    write_results(writer, provider, model, is_valid, parsed, raw)
+                    write_results(writer, provider, model, is_valid, parsed, raw, ts)
                 except Exception as e:
                     print(f"Error calling model {model}: {e}")
 
 
 if __name__ == '__main__':
     raise SystemExit(main())
-
