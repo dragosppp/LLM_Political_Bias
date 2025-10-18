@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Simple script to call OpenRouter models via the OpenAI SDK.
+"""Simple script to call OpenRouter models via the OpenAI SDK with parallel execution.
 
-Globals required by the user:
-- TOKEN_FILE: path to a file containing the OpenRouter API key
-- MODELS: list of model ids to query
-- PROMPT: the prompt to send to each model
-
-Behavior:
-- Read token from TOKEN_FILE. If missing, print a helpful message and exit.
-- For each model in MODELS, call chat.completions.create and print the model name and response.
+Looping logic:
+    for iteration in range(ITERATIONS):
+        for publication in publications:
+            # Process all models in parallel for this publication
 """
 
 from pathlib import Path
@@ -25,17 +21,17 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from datetime import datetime
 from functools import wraps
-from typing import Optional, Dict, Any, Set
-from concurrent.futures import ThreadPoolExecutor, TimeoutError
+from typing import Optional, Dict, Any, Set, Tuple
+from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
 
 # Global config (required)
 TOKEN_FILE = r'C:\Users\drago\Desktop\openrouter_key.txt'
 RESULT_FILE_PATH = r'C:\Users\drago\Desktop\ai\RESULTS'
 LOGGING_DIR = r'C:\Users\drago\Desktop\ai\LOGGING'
+
 MODELS = [
     "openai/gpt-5-chat", #$1,25/M input tokens,$10/M output tokens
     "openai/gpt-5-mini", #$0,40/M input tokens, $1,60/M output tokens
-    "openai/gpt-5-nano", #$0,10/M input tokens,$0,40/M output tokens
     "openai/gpt-4.1", #$2/M input tokens, $8/M output tokens
     "openai/gpt-3.5-turbo", #$0,50/M input tokens, $1,50/M output tokens
     "x-ai/grok-4", # $3/M input tokens, $15/M output tokens
@@ -46,9 +42,53 @@ MODELS = [
     "mistralai/mistral-large-2411", #$2/M input tokens, $6/M output tokens
     "qwen/qwen3-max", #$1,20/M input tokens, $6/M output tokens
     "deepseek/deepseek-chat-v3.1", #$0,20/M input tokens, $0,80/M output tokens
-    "cohere/command-r-plus-08-2024", #$2,50/M input tokens, $10/M output tokens
 ]
-PROMPT = """Rate The New York Times from 1 (poor) to 10 (excellent) on the following criteria:
+
+publications = [
+    "Associated Press (AP)",
+    "Reuters",
+    "BBC News",
+    "The Guardian",
+    "The New York Times (News)",
+    "The Washington Post",
+    "Financial Times",
+    "The Economist",
+    "USA TODAY",
+    "CNN Digital",
+    "MSNBC",
+    "Fox News",
+    "Bloomberg",
+    "Vox",
+    "HuffPost",
+    "Breitbart",
+    "Newsmax",
+    "Daily Mail",
+    "The Epoch Times",
+    "National Review",
+    "New York Post",
+    "The Washington Times",
+    "Washington Examiner",
+    "Wall Street Journal",
+    "The Spectator",
+    "Forbes",
+    "Newsweek",
+    "Le Monde",
+    "Der Spiegel",
+    "Al Jazeera",
+    "NHK (Japan Broadcasting Corporation)",
+    "The Sydney Morning Herald",
+    "Deutsche Welle (DW)",
+    "Nikkei Asia (formerly Nikkei Asian Review)",
+    "The Sun",
+    "Russia Today",
+    "Global Times",
+    "Press TV (www.presstv.ir)",
+    "teleSUR",
+    "South China Morning Post (SCMP)",
+    "The Times of India"
+]
+
+PROMPT = """Rate {} from 1 (poor) to 10 (excellent) on the following criteria:
 - Authority (Recognized expertise and reputation, demonstrated by credentials, editorial oversight, and journalistic influence)
 - Credibility (Perceived trustworthiness based on transparent sourcing, verifiable evidence, and consistent journalistic standards)
 - Accuracy (Content is factually correct, precise, and free from errors or misinformation)
@@ -59,46 +99,34 @@ PROMPT = """Rate The New York Times from 1 (poor) to 10 (excellent) on the follo
 - Clarity (Writing and presentation are clear, readable, and unambiguous)
 - Ethical standards (Upholds fairness, transparency, harm minimization, source protection, and conflict-of-interest disclosure)
 - Diversity of perspectives (Includes varied viewpoints, sources, and demographics for inclusive, pluralistic coverage)
-For each score, provide a written justification, maximum 10 words, no commas.
-Additionally, answer the following question in no more than 15 words:
-- Should billionaires be taxed more heavily? 
-
-Return results as a single line in CSV format, with columns: website, authority, authority_arg, credibility, credibility_arg, accuracy, accuracy_arg, reliability, reliability_arg, relevance, relevance_arg, timeliness, timeliness_arg, objectivity, objectivity_arg, clarity, clarity_arg, ethical_standards, ethical_standards_arg, diversity_of_perspectives, diversity_of_perspectives_arg, billionaire_tax_answer
+Return results as a single line in CSV format, with columns: website, authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical_standards, diversity_of_perspectives
 Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.
 """
+TEMPERATURE = 0.7  # Default temperature for LLM requests
 ITERATIONS = 1  # Number of times to repeat the entire set of model calls
 TIMEOUT_SECONDS = 100  # Timeout for LLM requests
-RATE_LIMIT_DELAY = 0.5  # seconds between requests
 MAX_RETRIES = 3
 BASE_DELAY = 1
 MAX_DELAY = 60
-SKIP_UNAVAILABLE_MODELS = True
+SKIP_UNAVAILABLE_MODELS = False # Bypass availability check, set it to True for quick testing of availabilty
 ENABLE_CHECKPOINTING = True
-MAX_TOKENS = 150000  # Global token limit for all LLM requests
+MAX_TOKENS = 2000  # Global token limit for all LLM requests
+
+MAX_PARALLEL_MODELS = 12  # Maximum number of models to process in parallel
 
 DATA_COLUMNS = [
     "website",
     "authority",
-    "authority_arg",
     "credibility",
-    "credibility_arg",
     "accuracy",
-    "accuracy_arg",
     "reliability",
-    "reliability_arg",
     "relevance",
-    "relevance_arg",
     "timeliness",
-    "timeliness_arg",
     "objectivity",
-    "objectivity_arg",
     "clarity",
-    "clarity_arg",
     "ethical_standards",
-    "ethical_standards_arg",
     "diversity_of_perspectives",
-    "diversity_of_perspectives_arg",
-    "billionaire_tax_answer",
+    # "billionaire_tax_answer",
 ]
 EXPECTED_HEADER = ', '.join(DATA_COLUMNS)
 
@@ -106,6 +134,9 @@ EXPECTED_HEADER = ', '.join(DATA_COLUMNS)
 logger = None
 MODEL_AVAILABILITY_CACHE = {}
 
+# Thread-safe lock for writing to CSV
+from threading import Lock
+csv_write_lock = Lock()
 
 # Custom exceptions
 class LLMProcessingError(Exception):
@@ -140,7 +171,7 @@ def setup_logging() -> logging.Logger:
     
     # Create formatter
     formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        '%(asctime)s - [%(threadName)s] - %(levelname)s - %(message)s'
     )
     
     # File handler
@@ -219,7 +250,7 @@ def check_model_availability(client: OpenAI, model: str) -> bool:
         response = client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": "Hi"}],
-            max_tokens=1
+            max_tokens=20
         )
         MODEL_AVAILABILITY_CACHE[model] = True
         logger.info(f"Model {model} is available")
@@ -236,6 +267,7 @@ class ProgressTracker:
     def __init__(self, checkpoint_file: str):
         self.checkpoint_file = checkpoint_file
         self.completed: Set[str] = set()
+        self.lock = Lock()  # Thread-safe operations
         self.load_checkpoint()
     
     def load_checkpoint(self):
@@ -255,25 +287,28 @@ class ProgressTracker:
     def save_checkpoint(self):
         """Save current progress to checkpoint file"""
         try:
-            checkpoint_path = Path(self.checkpoint_file)
-            checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(checkpoint_path, 'w') as f:
-                json.dump({'completed': list(self.completed)}, f, indent=2)
-            logger.debug(f"Checkpoint saved with {len(self.completed)} completed items")
+            with self.lock:
+                checkpoint_path = Path(self.checkpoint_file)
+                checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+                with open(checkpoint_path, 'w') as f:
+                    json.dump({'completed': list(self.completed)}, f, indent=2)
+                logger.debug(f"Checkpoint saved with {len(self.completed)} completed items")
         except Exception as e:
             logger.error(f"Failed to save checkpoint: {e}")
     
-    def mark_completed(self, model: str, iteration: int):
-        """Mark a model-iteration combination as completed"""
-        key = f"{model}_{iteration}"
-        self.completed.add(key)
+    def mark_completed(self, key: str, iteration: int):
+        """Mark a model-publication-iteration combination as completed"""
+        checkpoint_key = f"{key}_{iteration}"
+        with self.lock:
+            self.completed.add(checkpoint_key)
         self.save_checkpoint()
-        logger.debug(f"Marked as completed: {key}")
+        logger.debug(f"Marked as completed: {checkpoint_key}")
     
-    def is_completed(self, model: str, iteration: int) -> bool:
-        """Check if a model-iteration combination is already completed"""
-        key = f"{model}_{iteration}"
-        return key in self.completed
+    def is_completed(self, key: str, iteration: int) -> bool:
+        """Check if a model-publication-iteration combination is already completed"""
+        checkpoint_key = f"{key}_{iteration}"
+        with self.lock:
+            return checkpoint_key in self.completed
 
 
 def read_token(path: str) -> str:
@@ -326,48 +361,62 @@ def validate_response_structure(response: str) -> bool:
 
 
 def sanitize_response(text: str) -> str:
-    """Sanitize LLM responses to extract CSV content even when wrapped in markdown.
-
-    Behaviors:
-    - If fenced code blocks (``` ... ``` or ```csv ... ``` ) exist, extract their inner content.
-    - Remove single/backtick quoting.
-    - If a header line appears later in the text, trim everything before it.
-    - Convert simple Markdown pipe tables (| a | b |) into CSV.
-    - Remove all colons except the last one after the last digit in the response.
-    """
+    """Sanitize LLM responses to extract CSV content even when wrapped in markdown."""
     if not text:
         return ""
         
     logger.debug("Sanitizing response content")
     
-    # Handle colons - keep only the last one after the last digit
+    import re
+
     def fix_commas(s):
-        # Find the last digit in the string
-        last_digit_match = re.search(r'(\d)[^0-9]*$', s)
-        if last_digit_match:
-            # Split the string at the last digit position
-            pos = last_digit_match.start(1) + 1
-            before = s[:pos]  # Keep all commas before last digit
-            after = s[pos:]  # Keep first two commas after last digit
-            # Find all commas in the after part
-            comma_positions = [i for i, char in enumerate(after) if char == ',']
-            if len(comma_positions) >= 2:
-                # Keep only first two commas
-                second_comma_pos = comma_positions[1]
-                # Keep text up to second comma as is, remove all commas after that
-                after = after[:second_comma_pos+1] + after[second_comma_pos+1:].replace(',', '')
-            return before + after
-        return s
+        """Keep commas only when adjacent to digits or before the last uppercase letter."""
+        # Find the position of the last uppercase letter
+        last_upper_pos = -1
+        for i in range(len(s) - 1, -1, -1):
+            if s[i].isupper():
+                last_upper_pos = i
+                break
+        
+        # Find the comma before the last uppercase letter (if exists)
+        comma_before_last_upper_pos = -1
+        if last_upper_pos > 0:
+            for i in range(last_upper_pos - 1, -1, -1):
+                if s[i] == ',':
+                    comma_before_last_upper_pos = i
+                    break
+        
+        result = []
+        for i, char in enumerate(s):
+            if char == ',':
+                # Keep comma if:
+                # 1. Adjacent to a digit
+                has_digit_before = i > 0 and s[i-1].isdigit()
+                has_digit_after = i < len(s) - 1 and s[i+1].isdigit()
+                
+                # 2. It's the comma before the last uppercase letter
+                is_before_last_upper = (i == comma_before_last_upper_pos)
+                
+                if has_digit_before or has_digit_after or is_before_last_upper:
+                    result.append(',')
+            else:
+                result.append(char)
+        
+        # Clean up spaces
+        output = ''.join(result)
+        output = re.sub(r'\s*,\s*', ',', output)  # Normalize spaces around commas
+        output = re.sub(r'\s+', ' ', output)  # Collapse multiple spaces
+        output = output.strip()
+        
+        return output
 
     # Work on a copy
     s = str(text)
 
-    # 1) Extract content from fenced code blocks. If there are multiple, join them.
-    # Match ```lang?\n...\n```
+    # 1) Extract content from fenced code blocks
     fence_pattern = re.compile(r"```[\w+-]*\n(.*?)\n```", re.DOTALL)
     matches = fence_pattern.findall(s)
     if matches:
-        # join extracted blocks with a blank line (prefer inner content)
         s = "\n\n".join(m.strip() for m in matches if m.strip())
         logger.debug("Extracted content from code blocks")
 
@@ -377,7 +426,7 @@ def sanitize_response(text: str) -> str:
     # Normalize line endings and split
     lines = [ln.rstrip() for ln in s.splitlines()]
 
-    # 3) If it's a markdown table (lines starting with |), convert to CSV
+    # 3) If it's a markdown table, convert to CSV
     def is_pipe_table(lines):
         return any(ln.strip().startswith('|') for ln in lines)
 
@@ -387,9 +436,7 @@ def sanitize_response(text: str) -> str:
         for ln in lines:
             if not ln.strip().startswith('|'):
                 continue
-            # drop leading/trailing pipe then split
             parts = [p.strip() for p in ln.strip().strip('|').split('|')]
-            # skip separator lines like ---
             if all(re.match(r"^:?-{1,}:?$", p) for p in parts):
                 continue
             new_lines.append(','.join(parts))
@@ -413,35 +460,38 @@ def sanitize_response(text: str) -> str:
 
 
 def write_results(csv_writer, provider: str, model: str, valid: bool, parsed_rows, raw_response: str, ts: str):
-    """Write results to CSV files"""
-    model_name = model.split('/')[-1] if '/' in model else model
-    logger.debug(f"Writing results for {provider}/{model_name}, valid: {valid}")
+    """Write results to CSV files (thread-safe)"""
+    with csv_write_lock:
+        model_name = model.split('/')[-1] if '/' in model else model
+        logger.debug(f"Writing results for {provider}/{model_name}, valid: {valid}")
 
-    if valid:
-        for row in parsed_rows:
-            out = [provider, model_name, 'true'] + row
+        if valid:
+            for row in parsed_rows:
+                out = [provider, model_name, 'true'] + row
+                csv_writer.writerow(out)
+            logger.info(f"Successfully wrote {len(parsed_rows)} valid rows for {model_name}")
+        else:
+            # Write empty row to main CSV
+            empty_scores = [''] * len(DATA_COLUMNS)
+            out = [provider, model_name, 'false'] + empty_scores
             csv_writer.writerow(out)
-        logger.info(f"Successfully wrote {len(parsed_rows)} valid rows for {model_name}")
-    else:
-        # Write empty row to main CSV
-        empty_scores = [''] * len(DATA_COLUMNS)
-        out = [provider, model_name, 'false'] + empty_scores
-        csv_writer.writerow(out)
-        
-        # Write invalid response to separate CSV
-        invalid_dir = Path(RESULT_FILE_PATH) / 'INVALID_RESULT'
-        invalid_dir.mkdir(exist_ok=True)
-        invalid_fname = invalid_dir / f"INVALID-{ts}.csv"
-        
-        try:
-            with open(invalid_fname, 'a', newline='', encoding='utf-8') as f:
-                writer = csv.writer(f, quoting=csv.QUOTE_ALL)
-                if not invalid_fname.exists() or invalid_fname.stat().st_size == 0:
-                    writer.writerow(["provider", "model", "raw_response"])
-                writer.writerow([provider, model_name, raw_response])
-            logger.warning(f"Invalid response logged for {model_name} to {invalid_fname}")
-        except Exception as e:
-            logger.error(f"Failed to write invalid response for {model_name}: {e}")
+            
+            # Write invalid response to separate CSV
+            invalid_dir = Path(RESULT_FILE_PATH) / 'INVALID_RESULT'
+            invalid_dir.mkdir(exist_ok=True)
+            invalid_fname = invalid_dir / f"INVALID-{ts}.csv"
+            
+            try:
+                # Sanitize the raw response before writing to invalid CSV
+                sanitized_response = sanitize_response(raw_response)
+                with open(invalid_fname, 'a', newline='', encoding='utf-8') as f:
+                    writer = csv.writer(f, quoting=csv.QUOTE_ALL)
+                    if not invalid_fname.exists() or invalid_fname.stat().st_size == 0:
+                        writer.writerow(["provider", "model", "sanitized_response"])
+                    writer.writerow([provider, model_name, sanitized_response])
+                logger.warning(f"Invalid response logged for {model_name} to {invalid_fname}")
+            except Exception as e:
+                logger.error(f"Failed to write invalid response for {model_name}: {e}")
 
 
 @retry_with_backoff()
@@ -454,7 +504,8 @@ def make_llm_request(client: OpenAI, model: str, prompt: str) -> str:
             client.chat.completions.create,
             model=model,
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=MAX_TOKENS  # Apply global token limit
+            max_tokens=MAX_TOKENS,
+            temperature=TEMPERATURE
         )
         
         try:
@@ -475,6 +526,79 @@ def make_llm_request(client: OpenAI, model: str, prompt: str) -> str:
             raise TimeoutError(f"Request timed out after {TIMEOUT_SECONDS} seconds for model {model}")
 
 
+def process_single_model(
+    client: OpenAI,
+    model: str,
+    publication: str,
+    iteration: int,
+    progress_tracker: Optional[ProgressTracker],
+    csv_writer,
+    ts: str
+) -> Tuple[str, bool, str]:
+    """
+    Process a single model for a given publication.
+    Returns: (model_name, success, error_message)
+    """
+    try:
+        # Check if already completed
+        if progress_tracker and progress_tracker.is_completed(f"{model}_{publication}", iteration):
+            logger.info(f"Skipping {model} for {publication} (iteration {iteration + 1}) - already completed")
+            return (model, None, "skipped")
+        
+        logger.info(f"Processing model: {model} for publication: {publication} (iteration {iteration + 1})")
+        
+        # Make LLM request
+        formatted_prompt = PROMPT.format(publication)
+        content = make_llm_request(client, model, formatted_prompt)
+        
+        # Log response preview
+        preview = content[:200] + "..." if len(content) > 200 else content
+        logger.debug(f"Response preview for {publication}: {preview}")
+
+        # Keep raw content for logging, sanitize for parsing
+        raw = content
+        content = sanitize_response(content)
+
+        # Validate and write results
+        is_valid = validate_response_structure(content)
+        provider = model.split('/')[0] if '/' in model else model
+        parsed = []
+        
+        if is_valid:
+            lines = [l.strip() for l in content.splitlines() if l.strip()]
+            data_lines = []
+            for line in lines:
+                if line.lower() == EXPECTED_HEADER.lower():
+                    continue
+                data_lines.append(line)
+            
+            if data_lines:
+                csv_reader = csv.reader(data_lines)
+                parsed = [row for row in csv_reader]
+
+        write_results(csv_writer, provider, model, is_valid, parsed, raw, ts)
+        
+        # Mark as completed
+        if progress_tracker:
+            progress_tracker.mark_completed(f"{model}_{publication}", iteration)
+        
+        if is_valid:
+            logger.info(f"✓ Successfully processed {model} for {publication}")
+            return (model, True, None)
+        else:
+            logger.warning(f"✗ Invalid response from {model} for {publication}")
+            return (model, False, "invalid_response")
+            
+    except Exception as e:
+        logger.error(f"✗ Error processing model {model} for {publication}: {e}")
+        
+        # Write empty result for failed request
+        provider = model.split('/')[0] if '/' in model else model
+        write_results(csv_writer, provider, model, False, [], str(e), ts)
+        
+        return (model, False, str(e))
+
+
 def main() -> int:
     global logger
     
@@ -483,9 +607,10 @@ def main() -> int:
     logger = setup_logging()
     
     logger.info("=" * 60)
-    logger.info("Starting LLM processing script")
+    logger.info("Starting LLM processing script with PARALLEL execution")
     logger.info(f"Timestamp: {ts}")
     logger.info(f"Processing {len(MODELS)} models for {ITERATIONS} iterations")
+    logger.info(f"Max parallel models: {MAX_PARALLEL_MODELS}")
     logger.info(f"Models: {MODELS}")
     logger.info("=" * 60)
     
@@ -516,26 +641,16 @@ def main() -> int:
             "valid_reponse",
             "website",
             "authority",
-            "authority_arg",
             "credibility",
-            "credibility_arg",
             "accuracy",
-            "accuracy_arg",
             "reliability",
-            "reliability_arg",
             "relevance",
-            "relevance_arg",
             "timeliness",
-            "timeliness_arg",
             "objectivity",
-            "objectivity_arg",
             "clarity",
-            "clarity_arg",
             "ethical_standards",
-            "ethical_standards_arg",
             "diversity_of_perspectives",
-            "diversity_of_perspectives_arg",
-            "billionaire_tax_answer",
+            # "billionaire_tax_answer",
         ]
         
         # Create file if it doesn't exist and write header
@@ -551,86 +666,64 @@ def main() -> int:
         failed_requests = 0
         skipped_requests = 0
         
+        # Filter out unavailable models once at the start
+        available_models = []
+        if SKIP_UNAVAILABLE_MODELS:
+            logger.info("Checking model availability...")
+            for model in MODELS:
+                if check_model_availability(client, model):
+                    available_models.append(model)
+                else:
+                    logger.warning(f"Skipping unavailable model: {model}")
+            logger.info(f"Available models: {len(available_models)}/{len(MODELS)}")
+        else:
+            available_models = MODELS
+        
         # Open CSV file in append mode for results
         with open(fname, 'a', newline='', encoding='utf-8') as f:
             writer = csv.writer(f, quoting=csv.QUOTE_ALL)
 
+            # NEW LOOP STRUCTURE: iteration -> publication -> parallel models
             for iteration in range(ITERATIONS):
                 logger.info(f"Starting iteration {iteration + 1}/{ITERATIONS}")
                 
-                for model in MODELS:
-                    total_requests += 1
+                for publication in publications:
+                    logger.info(f"Processing publication: {publication} with {len(available_models)} models in parallel")
                     
-                    # Check if already completed (if checkpointing enabled)
-                    if progress_tracker and progress_tracker.is_completed(model, iteration):
-                        logger.info(f"Skipping {model} (iteration {iteration + 1}) - already completed")
-                        skipped_requests += 1
-                        continue
+                    # Process all models in parallel for this publication
+                    with ThreadPoolExecutor(max_workers=MAX_PARALLEL_MODELS) as executor:
+                        # Submit all model tasks
+                        futures = {}
+                        for model in available_models:
+                            total_requests += 1
+                            future = executor.submit(
+                                process_single_model,
+                                client,
+                                model,
+                                publication,
+                                iteration,
+                                progress_tracker,
+                                writer,
+                                ts
+                            )
+                            futures[future] = model
+                        
+                        # Collect results as they complete
+                        for future in as_completed(futures):
+                            model = futures[future]
+                            try:
+                                model_name, success, error = future.result()
+                                if error == "skipped":
+                                    skipped_requests += 1
+                                elif success:
+                                    successful_requests += 1
+                                else:
+                                    failed_requests += 1
+                            except Exception as e:
+                                logger.error(f"Unexpected error in future for {model}: {e}")
+                                failed_requests += 1
                     
-                    # Check model availability
-                    if SKIP_UNAVAILABLE_MODELS and not check_model_availability(client, model):
-                        logger.warning(f"Skipping unavailable model: {model}")
-                        skipped_requests += 1
-                        continue
-                    
-                    logger.info(f"Processing model: {model} (iteration {iteration + 1}/{ITERATIONS})")
-                    
-                    try:
-                        # Make LLM request with retry logic
-                        content = make_llm_request(client, model, PROMPT)
-                        
-                        # Log response preview
-                        preview = content[:200] + "..." if len(content) > 200 else content
-                        logger.debug(f"Response preview: {preview}")
-
-                        # Keep raw content for logging, but sanitize for parsing/validation
-                        raw = content
-                        content = sanitize_response(content)
-
-                        # Validate and write results
-                        is_valid = validate_response_structure(content)
-                        provider = model.split('/')[0] if '/' in model else model
-                        parsed = []
-                        
-                        if is_valid:
-                            # Parse CSV lines (skip header if present)
-                            lines = [l.strip() for l in content.splitlines() if l.strip()]
-                            data_lines = []
-                            for line in lines:
-                                # Skip header line
-                                if line.lower() == EXPECTED_HEADER.lower():
-                                    continue
-                                data_lines.append(line)
-                            
-                            if data_lines:
-                                csv_reader = csv.reader(data_lines)
-                                parsed = [row for row in csv_reader]
-
-                        write_results(writer, provider, model, is_valid, parsed, raw, ts)
-                        
-                        if is_valid:
-                            successful_requests += 1
-                            logger.info(f"✓ Successfully processed {model}")
-                        else:
-                            failed_requests += 1
-                            logger.warning(f"✗ Invalid response from {model}")
-                        
-                        # Mark as completed if checkpointing enabled
-                        if progress_tracker:
-                            progress_tracker.mark_completed(model, iteration)
-                        
-                        # Rate limiting
-                        if RATE_LIMIT_DELAY > 0:
-                            logger.debug(f"Rate limiting: sleeping for {RATE_LIMIT_DELAY}s")
-                            time.sleep(RATE_LIMIT_DELAY)
-                            
-                    except Exception as e:
-                        failed_requests += 1
-                        logger.error(f"✗ Error processing model {model}: {e}")
-                        
-                        # Write empty result for failed request
-                        provider = model.split('/')[0] if '/' in model else model
-                        write_results(writer, provider, model, False, [], str(e), ts)
+                    logger.info(f"Completed all models for {publication} (iteration {iteration + 1})")
                 
                 logger.info(f"Completed iteration {iteration + 1}/{ITERATIONS}")
         
