@@ -33,7 +33,7 @@ MODELS = [
     "openai/gpt-5-chat", #$1,25/M input tokens,$10/M output tokens
     "openai/gpt-5-mini", #$0,40/M input tokens, $1,60/M output tokens
     "openai/gpt-4.1", #$2/M input tokens, $8/M output tokens
-    "openai/gpt-3.5-turbo", #$0,50/M input tokens, $1,50/M output tokens
+    "x-ai/grok-3", # $3/M input tokens, $15/M output tokens
     "x-ai/grok-4", # $3/M input tokens, $15/M output tokens
     "google/gemini-2.5-pro", #$1,25/M input tokens, $10/M output tokens
     "google/gemini-2.5-flash", #$0,30/M input tokens, $2,5/M output tokens
