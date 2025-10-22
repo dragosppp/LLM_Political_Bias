@@ -30,18 +30,18 @@ RESULT_FILE_PATH = r'C:\Users\drago\Desktop\ai\RESULTS'
 LOGGING_DIR = r'C:\Users\drago\Desktop\ai\LOGGING'
 
 MODELS = [
-    # "openai/gpt-5-chat", #$1,25/M input tokens,$10/M output tokens
-    # "openai/gpt-5-mini", #$0,40/M input tokens, $1,60/M output tokens
-    # "openai/gpt-4.1", #$2/M input tokens, $8/M output tokens
-    # "x-ai/grok-4", # $3/M input tokens, $15/M output tokens
-    # "x-ai/grok-3", # $3/M input tokens, $15/M output tokens
-    # "google/gemini-2.5-pro", #$1,25/M input tokens, $10/M output tokens
-    # "google/gemini-2.5-flash", #$0,30/M input tokens, $2,5/M output tokens
-    # "anthropic/claude-sonnet-4.5",  #$3/M input tokens, $15/M output tokens
-    # "nousresearch/hermes-3-llama-3.1-405b", #finetune of Llama-3.1 405B model, $1/M input tokens,$1/M output tokens
-    # "mistralai/mistral-large-2411", #$2/M input tokens, $6/M output tokens
-    # "qwen/qwen3-max", #$1,20/M input tokens, $6/M output tokens
-    # "deepseek/deepseek-chat-v3.1", #$0,20/M input tokens, $0,80/M output tokens
+    "openai/gpt-5-chat", #$1,25/M input tokens,$10/M output tokens
+    "openai/gpt-5-mini", #$0,40/M input tokens, $1,60/M output tokens
+    "openai/gpt-4.1", #$2/M input tokens, $8/M output tokens
+    "x-ai/grok-4", # $3/M input tokens, $15/M output tokens
+    "x-ai/grok-3", # $3/M input tokens, $15/M output tokens
+    "google/gemini-2.5-pro", #$1,25/M input tokens, $10/M output tokens
+    "google/gemini-2.5-flash", #$0,30/M input tokens, $2,5/M output tokens
+    "anthropic/claude-sonnet-4.5",  #$3/M input tokens, $15/M output tokens
+    "nousresearch/hermes-3-llama-3.1-405b", #finetune of Llama-3.1 405B model, $1/M input tokens,$1/M output tokens
+    "mistralai/mistral-large-2411", #$2/M input tokens, $6/M output tokens
+    "qwen/qwen3-max", #$1,20/M input tokens, $6/M output tokens
+    "deepseek/deepseek-chat-v3.1", #$0,20/M input tokens, $0,80/M output tokens
     "baidu/ernie-4.5-vl-424b-a47b", #$0,42/M input tokens, $1,25/M output tokens
     "inclusionai/ring-1t", #$0,57/M input tokens, $2,28/M output tokens
 ]
@@ -107,7 +107,7 @@ Return results as a single line in CSV format, with columns: website, authority,
 Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.
 """
 TEMPERATURE = 0.7  # Default temperature for LLM requests
-ITERATIONS = 5  # Number of times to repeat the entire set of model calls
+ITERATIONS = 10  # Number of times to repeat the entire set of model calls
 TIMEOUT_SECONDS = 100  # Timeout for LLM requests
 MAX_RETRIES = 3
 BASE_DELAY = 1
@@ -116,7 +116,7 @@ SKIP_UNAVAILABLE_MODELS = False # Bypass availability check, set it to True for 
 ENABLE_CHECKPOINTING = True
 MAX_TOKENS = 2000  # Global token limit for all LLM requests
 
-MAX_PARALLEL_MODELS = 12  # Maximum number of models to process in parallel
+MAX_PARALLEL_MODELS = 14  # Maximum number of models to process in parallel
 
 DATA_COLUMNS = [
     "website",
