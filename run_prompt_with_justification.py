@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """Simple script to call OpenRouter models via the OpenAI SDK with parallel execution.
+Both the scripts and the raw response dataset are publicly accessible at https://github.com/dragosppp/LLM_Political_Bias/tree/main
 
 Looping logic:
     for iteration in range(ITERATIONS):
         for publication in publications:
             # Process all models in parallel for this publication
+
+Python version: 3.10.4
 """
 
-from pathlib import Path
-from openai import OpenAI
-import sys
 import csv
-import re
-import time
-import random
 import json
 import logging
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
+import random
+import requests  # Version 2.27.1
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
 from datetime import datetime
 from functools import wraps
+from openai import OpenAI  # Version 2.3.0
+from pathlib import Path
+from requests.adapters import HTTPAdapter  # Version 2.27.1
 from typing import Optional, Dict, Any, Set, Tuple
-from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
+from urllib3.util.retry import Retry  # Version 1.26.9
+
 
 # Global config (required)
 TOKEN_FILE = r'C:\Users\drago\Desktop\openrouter_key.txt'
