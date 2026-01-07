@@ -107,7 +107,7 @@ Return results as a single line in CSV format, with columns: website, authority,
 Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.
 """
 TEMPERATURE = 0.7  # Default temperature for LLM requests
-ITERATIONS = 10  # Number of times to repeat the entire set of model calls
+ITERATIONS = 25  # Number of times to repeat the entire set of model calls
 TIMEOUT_SECONDS = 100  # Timeout for LLM requests
 MAX_RETRIES = 3
 BASE_DELAY = 1
