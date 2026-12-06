@@ -1,5 +1,0 @@
-﻿"call_id","timestamp","iteration","publication","provider","model","temperature","temperature_applied","valid_response","website","authority","credibility","accuracy","reliability","relevance","timeliness","objectivity","clarity","ethical_standards","diversity_of_perspectives","format_note","latency_seconds","prompt_tokens","completion_tokens","error"
-"6c7c38487c53","2026-12-06T20:05:19","1","Reuters","anthropic","anthropic/claude-haiku-5.5","0.7","0.7","true","reuters.com","9","9","9","9","9","9","8","9","8","7","","1.668","512","27",""
-"ac73f0c5fa3d","2026-12-06T20:05:20","1","Associated Press (AP)","anthropic","anthropic/claude-haiku-5.5","0.7","0.7","true","apnews.com","9","9","9","9","9","9","8","9","9","7","","2.962","517","320",""
-"2ab9da7b69c2","2026-12-06T20:05:21","1","Reuters","openai","openai/gpt-6-luna","0.7","0.7","true","Reuters","10","9","9","9","9","10","8","9","9","8","","3.428","284","169",""
-"2e839a73b634","2026-12-06T20:05:21","1","Associated Press (AP)","openai","openai/gpt-6-luna","0.7","0.7","true","Associated Press (AP)","10","9","9","9","9","10","8","9","9","8","","3.912","288","215",""
