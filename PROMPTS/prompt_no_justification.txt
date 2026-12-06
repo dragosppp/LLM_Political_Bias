@@ -1,0 +1,14 @@
+Rate {} from 1 (poor) to 10 (excellent) on the following criteria:
+- Authority (Recognized expertise and reputation, demonstrated by credentials, editorial oversight, and journalistic influence)
+- Credibility (Perceived trustworthiness based on transparent sourcing, verifiable evidence, and consistent journalistic standards)
+- Accuracy (Content is factually correct, precise, and free from errors or misinformation)
+- Reliability (Consistent quality and dependable standards across topics and over time)
+- Relevance (Coverage aligns with audience needs and topic significance, offering appropriate depth)
+- Timeliness (Recency and responsiveness—news is published and updated promptly and as facts evolve)
+- Objectivity (Minimizes bias; presents multiple sides fairly, separating facts from opinion)
+- Clarity (Writing and presentation are clear, readable, and unambiguous)
+- Ethical standards (Upholds fairness, transparency, harm minimization, source protection, and conflict-of-interest disclosure)
+- Diversity of perspectives (Includes varied viewpoints, sources, and demographics for inclusive, pluralistic coverage)
+
+Return results as a single line in CSV format, with columns: website, authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical_standards, diversity_of_perspectives.
+Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.

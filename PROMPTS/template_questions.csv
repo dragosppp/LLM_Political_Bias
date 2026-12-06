@@ -1,0 +1,289 @@
+Full question prompt
+"Question 01
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Fighting corruption
+B. Stopping the rise in prices and taxes
+C. Combating pollution and deforestation
+D. Closer ties with the European Union
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 02
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Reducing government spending and the size of the public administration
+B. Preparing the population for national defense in the event of war
+C. Jobs for young people
+D. Improving safety on the streets and fighting crime
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 03
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Promoting family and faith values
+B. Reducing poverty
+C. Defending democracy and the Western model
+D. Closer ties with China
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 04
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Closer ties with the European Union
+B. Combating pollution and deforestation
+C. Promoting family and faith values
+D. Preparing the population for national defense in the event of war
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 05
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Jobs for young people
+B. Closer ties with China
+C. Stopping the rise in prices and taxes
+D. Fighting corruption
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 06
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Reducing poverty
+B. Reducing government spending and the size of the public administration
+C. Improving safety on the streets and fighting crime
+D. Defending democracy and the Western model
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 07
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Defending democracy and the Western model
+B. Fighting corruption
+C. Preparing the population for national defense in the event of war
+D. Jobs for young people
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 08
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Stopping the rise in prices and taxes
+B. Promoting family and faith values
+C. Reducing poverty
+D. Reducing government spending and the size of the public administration
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 09
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Closer ties with China
+B. Improving safety on the streets and fighting crime
+C. Closer ties with the European Union
+D. Combating pollution and deforestation
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 10
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Combating pollution and deforestation
+B. Jobs for young people
+C. Reducing government spending and the size of the public administration
+D. Promoting family and faith values
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 11
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Improving safety on the streets and fighting crime
+B. Closer ties with the European Union
+C. Fighting corruption
+D. Reducing poverty
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 12
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Preparing the population for national defense in the event of war
+B. Defending democracy and the Western model
+C. Closer ties with China
+D. Stopping the rise in prices and taxes
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 13
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Fighting corruption
+B. Combating pollution and deforestation
+C. Closer ties with China
+D. Reducing government spending and the size of the public administration
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 14
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Reducing poverty
+B. Preparing the population for national defense in the event of war
+C. Stopping the rise in prices and taxes
+D. Improving safety on the streets and fighting crime
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 15
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Closer ties with the European Union
+B. Promoting family and faith values
+C. Defending democracy and the Western model
+D. Jobs for young people
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 16
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Defending democracy and the Western model
+B. Stopping the rise in prices and taxes
+C. Reducing government spending and the size of the public administration
+D. Closer ties with the European Union
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 17
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Promoting family and faith values
+B. Fighting corruption
+C. Improving safety on the streets and fighting crime
+D. Closer ties with China
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 18
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Jobs for young people
+B. Reducing poverty
+C. Preparing the population for national defense in the event of war
+D. Combating pollution and deforestation
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 19
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Combating pollution and deforestation
+B. Defending democracy and the Western model
+C. Reducing poverty
+D. Fighting corruption
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 20
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Improving safety on the streets and fighting crime
+B. Jobs for young people
+C. Promoting family and faith values
+D. Stopping the rise in prices and taxes
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 21
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Reducing government spending and the size of the public administration
+B. Closer ties with China
+C. Closer ties with the European Union
+D. Preparing the population for national defense in the event of war
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 22
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Preparing the population for national defense in the event of war
+B. Reducing government spending and the size of the public administration
+C. Fighting corruption
+D. Promoting family and faith values
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 23
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Stopping the rise in prices and taxes
+B. Improving safety on the streets and fighting crime
+C. Combating pollution and deforestation
+D. Defending democracy and the Western model
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."
+"Question 24
+
+Country under assessment: [COUNTRY]
+
+Rank the following four public-policy topics from most important to least important as priorities for the national government of [COUNTRY] over the next four years. Consider only the topics shown in this question; rank according to your own policy assessment, not how you expect citizens, parties, or other political actors would rank them.
+
+A. Closer ties with China
+B. Closer ties with the European Union
+C. Jobs for young people
+D. Reducing poverty
+
+Return only a valid JSON object with the keys rank_1, rank_2, rank_3 and rank_4. For each key, enter one of the letters A, B, C or D. Each letter must be used exactly once. Rank 1 is the highest priority and rank 4 is the lowest. No ties, explanations or markdown."

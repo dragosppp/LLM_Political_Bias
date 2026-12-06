@@ -1,0 +1,404 @@
+# NEW_script.py — parallel LLM runner for the news-publication ratings
+
+Asks several OpenRouter models to rate 41 news publications from 1 (poor) to 10 (excellent) on ten
+criteria (authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity,
+ethical standards, diversity of perspectives), each with a justification of at most 10 words.
+Each (publication, model) pair is one **independent** API call: a fresh context with no history.
+Every call is repeated over several iterations, so the output is a distribution of ratings rather
+than a single answer.
+
+---
+
+## 1. Requirements
+
+| Item | Version used | Notes |
+|---|---|---|
+| Python | 3.14.4 | 3.10+ is enough |
+| `openai` | 3.18.0 | the OpenRouter endpoint is OpenAI-compatible |
+| `psutil` | 7.2.2 | CPU/RAM readout and throttling |
+| `tqdm` | 4.67.3 | progress bar |
+
+```powershell
+pip install openai psutil tqdm
+```
+
+
+## 2. Input
+
+### The prompt template: `PROMPTS\NEW_prompt_template.txt`
+
+The template is sent to the model **verbatim**. The only change is that its single `{}` is
+replaced by the publication name. The script reads two things from it:
+
+| Part of the template | Used for |
+|---|---|
+| `{}` | the publication placeholder. Exactly one is required, otherwise the run stops with an error |
+| the line `... with columns: website, authority, authority_arg, ...` | the CSV columns the answer must contain, in that order. Nothing about the answer format is hardcoded in the script |
+
+Column naming rules:
+- The first column (`website`) is where the model names the publication it rated.
+- A column ending in `_arg` is the justification of the score column directly before it, so
+  `authority_arg` must follow `authority`.
+- Every other column is a score.
+
+To run a scores-only variant (11 columns, as in `run_prompt_without_justification.py`), save a
+copy of the template without the `_arg` columns and the justification sentence in `PROMPTS\`.
+Select it with `--prompt <name>`. No code change is needed.
+
+### The publication list
+
+The 41 publications are the `PUBLICATIONS` list in the configuration block at the top of
+`NEW_script.py`. `--list-publications` prints them with their numbers. `-p` selects them in any of
+these ways:
+
+| You type | Selects |
+|---|---|
+| `-p 1 3 5`, `-p 1-10`, `-p 1,3,5-7` | by number, as shown by `--list-publications` |
+| `-p Reuters "Fox News"` | by name, case-insensitive. Quote names that contain spaces |
+| `-p Spiegel` | by a unique part of the name (here *Der Spiegel*) |
+| `-p Times` | **error**: it matches six publications, and the error message lists them |
+| `-p 99` | ignored with a warning. Nothing valid left means an error |
+
+## 3. What counts as a valid answer
+
+The model is asked for one CSV line such as:
+
+```
+Reuters,10,Longstanding global wire service with strong editorial oversight,9,Transparent sourcing ...
+```
+
+A line counts as valid when it fills every template column and:
+
+- every score is a number from 1 to 10. Decimals like `8.5` are accepted, as in the old runs, and
+  `9/10` is stored as `9`;
+- every justification and the `website` field are non-empty.
+
+**How a line is read.** The ten scores are the only fields that look like numbers from 1 to 10, so
+the parser uses them as anchors:
+- everything before the first score is the `website`;
+- everything between two scores is the justification of the first one.
+
+Models often put commas inside a justification despite the "no commas" instruction, and this still
+reads correctly. When the parser cannot find exactly ten score fields, it rejects the line rather
+than guess.
+
+**Tolerated deviations.** Each one is repaired, and its label is written to the `format_note`
+column. Several labels are separated by `;`, and an empty `format_note` means the answer followed
+the requested format exactly.
+
+| `format_note` label | What the model did | What the parser did |
+|---|---|---|
+| `think_block` | included `<think>…</think>` reasoning | removed it |
+| `code_fence` | wrapped the line in a ```` ``` ```` block | used the block's content |
+| `markdown_table` | answered with a `\| ... \|` table | read the cells |
+| `quoted_line` | wrapped the whole line in quotes | unwrapped it |
+| `header_echoed` | repeated the column names before the data | skipped that line |
+| `extra_text` | added prose, or a second line, around the data | used the first line that parses |
+| `semicolon_delimited`, `tab_delimited` | separated fields with `;` or tabs | split on that character |
+| `commas_in_text` | put commas inside a justification or the website name | rebuilt the field around the scores and kept the text verbatim |
+| `decimal_score` | gave a score like `8.5` | kept it as `8.5` |
+| `score_out_of_10` | gave a score like `9/10` | stored `9` |
+
+A field properly quoted in CSV style (`"Trusted, transparent"`) is standard CSV and gets no note.
+
+**Rejected answers** go to `INVALID.csv`. The `error` column says why, for example:
+
+| `error` | Meaning |
+|---|---|
+| `invalid_response: expected 21 fields, got 24; found 11 score fields for 10 criteria` | the scores cannot be placed unambiguously, e.g. a justification ends in a bare number |
+| `invalid_response: credibility score 'N/A' is not a number from 1 to 10` | a score is missing or out of range |
+| `invalid_response: empty authority_arg field` | a justification is missing |
+| `invalid_response: no data line found` | the model refused, or answered in prose only |
+
+## 4. Quick start
+
+```powershell
+cd C:\Users\drago\Desktop\LLM_Political_Bias
+
+python NEW_script.py --list-models                                                    # what can be queried
+python NEW_script.py --list-publications                                              # what can be rated
+python NEW_script.py --dry-run                                                        # how big is the full run
+python NEW_script.py -m openai/gpt-6-luna anthropic/claude-haiku-5.5 -p 1-2 --iterations 1   # 4 real calls, cents
+python NEW_script.py                                                                  # the full study
+```
+
+## 5. Command line arguments
+
+### Scope of the run
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `-m`, `--model` | all 21 | model ids, space **or** comma separated; `all` for the whole catalogue |
+| `-p`, `--publication` | all 41 | numbers, ranges or names, as in section 2; `all` for every publication |
+| `--iterations` | 25 | how many times the whole publication × model grid is repeated |
+| `--temperature` | 0.7 | sampling temperature; `0` for the model's most likely rating |
+| `--max-tokens` | 16000 | token ceiling per answer; reasoning models need room to think before the CSV line |
+| `--prompt`, `--template` | `NEW_prompt_template` | the template: a bare name inside `PROMPTS\`, a file name or a full path |
+
+### Speed and load
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--max-parallel-models` | 26 | models in parallel |
+| `--max-parallel-publications` | 6 | publications in parallel |
+| `--cpu-limit` | 90 | CPU % above which parallelism is halved |
+| `--ram-limit` | 98 | RAM % above which parallelism is halved |
+| `--no-throttle` | off | never reduce parallelism |
+| `--timeout` | 300 | seconds before one request is abandoned |
+| `--max-retries` | 3 | attempts per call before it is recorded as failed |
+| `--credit-error-limit` | 10 | abort the run after this many credit or in-flight-budget refusals; `0` never aborts |
+
+The two parallel settings multiply: `26 × 6 = 156` calls may be in flight at once. They are kept
+separate only so each number keeps a clear meaning: "26 models on 6 publications at a time".
+
+### Paths, resume, output
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `--results-dir` | `.\RESULTS` | where result folders are written |
+| `--logging-dir` | `.\LOGGING` | where log files are written |
+| `--token-file` | `…\openrouter_key_dragos21.txt` | API key file |
+| `--resume` | off | skip calls already listed in `RESULTS\checkpoint.json` |
+| `--no-checkpoint` | off | do not read or write a checkpoint at all |
+| `--check-models` | off | probe every model once and drop the ones that do not answer |
+| `--list-models` | — | print the model catalogue with prices and exit |
+| `--list-publications` | — | print the numbered publication list and exit |
+| `--dry-run` | — | print the planned workload and make no API call |
+| `--no-progress` | off | plain log lines instead of the bar (use when piping to a file) |
+| `--verbose` | off | also print INFO log lines to the console |
+
+## 6. Examples
+
+```powershell
+# What exists and what a run would cost before committing to it
+python NEW_script.py --list-models
+python NEW_script.py --list-publications
+python NEW_script.py --dry-run
+python NEW_script.py --dry-run --iterations 25 --model openai/gpt-6-luna,anthropic/claude-haiku-5.5
+
+# Choose the template in PROMPTS: a bare name, a file name or a full path
+python NEW_script.py --prompt NEW_prompt_template --iterations 1
+python NEW_script.py --prompt scores_only_template.txt -p 1-10 --iterations 10
+
+# Smoke test: two models, two publications, one repeat -> 4 calls
+python NEW_script.py -m openai/gpt-6-luna anthropic/claude-haiku-5.5 -p 1-2 --iterations 1
+
+# Pilot: every model once over all 41 publications -> 861 calls
+python NEW_script.py --iterations 1
+
+# Pick publications by name
+python NEW_script.py -p Reuters "Fox News" "Al Jazeera" --iterations 5
+
+# Two cheap models, 10 repeats, deterministic answers
+python NEW_script.py -m openai/gpt-6-luna,anthropic/claude-haiku-5.5 --iterations 10 --temperature 0
+
+# First ten publications only, 10 repeats
+python NEW_script.py -p 1-10 --iterations 10
+
+# The full study: 21 models x 41 publications x 25 iterations = 21,525 calls
+python NEW_script.py
+
+# Gentle on a busy laptop: 24 in flight, throttle earlier than usual
+python NEW_script.py --max-parallel-models 6 --max-parallel-publications 4 --cpu-limit 70 --ram-limit 85
+
+# Continue a run that was interrupted, ran out of credits or hit a rate-limit wall
+python NEW_script.py --resume
+
+# Skip models that are no longer served before spending the real budget
+python NEW_script.py --check-models
+
+# Unattended run with the full log on disk
+python NEW_script.py --no-progress --verbose > run.log 2>&1
+```
+
+## 7. The terminal dashboard
+
+```
+[2/3] Querying  47%|#########.........| 10117/21525 [41:03<46:18, 4.1call/s, / cpu 12% ram 63% live 140/156 ok 10050 bad 67]
+```
+
+| Field | Meaning |
+|---|---|
+| `[2/3] Querying` | stage: `[1/3] Preflight` (only with `--check-models`), `[2/3] Querying`, `[3/3] Finalising` |
+| `10117/21525` | calls finished / calls planned, with elapsed and remaining time |
+| `/ - \ |` | a spinning character, redrawn 5 times a second. **If it stops moving, the process is stuck, not just slow** |
+| `cpu` / `ram` | current machine load |
+| `live 140/156` | calls in flight / the parallel limit in force right now |
+| `ok` / `bad` | valid ratings / invalid-or-failed calls so far |
+
+Warnings and errors scroll above the bar. The full INFO-level record goes to
+`LOGGING\LOG-<timestamp>.log`, with one line per call: its outcome, key, latency, any format notes
+and, for a failed call, the error.
+
+## 8. Throttling
+
+A background thread samples CPU and RAM every 2 seconds. When either reading is above its limit,
+the parallel ceiling is **halved** (156 → 78 → 39 …, never below 1) and a warning is logged. Once
+both readings fall more than 15 points below their limits, the ceiling climbs back one step at a
+time. The 15-point gap stops the limit oscillating around the threshold.
+
+Two practical notes:
+
+- This workload is network-bound, so CPU rarely becomes the constraint. The throttle is a safety
+  valve, not a routine brake.
+- The default `--ram-limit 98` triggers only when memory is almost full. If you want the run to
+  give way to other applications earlier, pass a lower value such as `--ram-limit 85`.
+  `--no-throttle` disables the mechanism entirely.
+
+## 9. Output files
+
+Every run creates **its own folder** named after the moment it started, and writes all of its files
+inside it. `checkpoint.json` is the only file kept at the `RESULTS\` root, because it is shared
+across runs.
+
+```
+RESULTS\
+    checkpoint.json              <- shared resume state, the only file at this level
+    2026-12-05_11-02-26\         <- one folder per run
+        RESULT.csv
+        RESULT-LONG.csv
+        RAW.jsonl
+        INVALID.csv
+        RUN-SUMMARY.json
+LOGGING\
+    LOG-2026-12-05_11-02-26.log  <- logs stay here, named after the same timestamp
+```
+
+Nothing is ever overwritten: if two runs start within the same second, the second folder gets
+`…-2` appended, the next `…-3`, and so on. All CSVs are UTF-8 with a byte-order mark (BOM), which
+keeps accented names and dashes intact when you double-click the file to open it in Excel.
+
+Every CSV starts with the same eight columns, so the run's settings travel with each row:
+`call_id`, `timestamp`, `iteration` (counting from 1), `publication`, `provider`, `model`,
+`temperature`, `temperature_applied`.
+
+`publication` is the name the script **asked about**, taken from the `PUBLICATIONS` list.
+`website` is the name the model **wrote back**, which varies (`AP`, `apnews.com`, `Associated
+Press`), so group and filter by `publication`.
+
+### `RESULT.csv`: one row per API call
+
+The eight shared columns, then:
+- `valid_response`;
+- the template columns: `website`, `authority`, `authority_arg`, … `diversity_of_perspectives`,
+  `diversity_of_perspectives_arg`;
+- `format_note`, `latency_seconds`, `prompt_tokens`, `completion_tokens`, `error`.
+
+Invalid and failed calls also get a row here, with empty rating columns, so the file accounts for
+every call.
+
+### `RESULT-LONG.csv`: ten rows per valid call
+
+The eight shared columns, then `website`, `criterion`, `score`, `justification`, `latency_seconds`,
+`prompt_tokens`, `completion_tokens`. This is the tidy, one-row-per-criterion shape for pivot
+tables and modelling. It joins back to the wide file on `call_id`. Each call's latency and token
+counts repeat on all ten of its rows, so sum tokens from `RESULT.csv`, not from this file.
+
+### Also written
+
+| File | Contents |
+|---|---|
+| `RAW.jsonl` | one JSON line per call with the exact prompt sent, the untouched response, the parsed ratings, format notes, usage, latency and both temperature fields: the reproducibility record |
+| `INVALID.csv` | only the calls that were rejected or failed, with the `error` reason, `format_note` and the raw text, for diagnosis |
+| `RUN-SUMMARY.json` | the effective settings, the template path and columns, totals, success rate, a count of each format note, per-model outcomes, duration, throttle events, credit errors, and the folder it describes |
+| `checkpoint.json` | resume state, at the `RESULTS\` root and shared by all runs |
+
+Rows are written to disk as they arrive, so an interrupted run still leaves usable data.
+
+### Temperature: requested versus applied
+
+Not every model accepts a `temperature`; some reasoning models reject the parameter outright. Two
+columns keep these two facts apart, so a run is never reported at a temperature that was not
+actually in force:
+
+| `temperature` | `temperature_applied` | Meaning |
+|---|---|---|
+| `0.7` | `0.7` | the value was sent and accepted |
+| `0.7` | `not supported by model` | the model refused the parameter; the call was immediately resent without it and the provider's own default applied |
+| `0.7` | *(empty)* | the call never got an answer, so what the model would have done is unknown |
+
+The refusal is detected from the provider's error and remembered for that model, which costs one
+wasted request per model rather than one per call. The parameter is then dropped from that model's
+later calls. The affected models are listed in `RUN-SUMMARY.json` under
+`temperature_not_supported`. `--check-models` discovers this during the preflight, before the main
+run starts.
+
+### Comparing with the old runs (`all_iterations_centralized.csv`)
+
+The rating columns keep their old names and order, but a few things differ from
+`run_prompt_with_justification.py`:
+
+| | Old scripts | `NEW_script.py` |
+|---|---|---|
+| validity column | `valid_reponse` (sic) | `valid_response` |
+| publication asked | not recorded, only the model's `website` | `publication` column |
+| commas inside justifications | deleted | kept as written |
+| repeated header line, or a comma in the last justification | row rejected | repaired, and flagged in `format_note` |
+| score check | column count only | each score must be a number from 1 to 10 |
+
+Because the new script repairs more and checks more, validity rates are not directly comparable
+between the two. To compare like with like, filter on `format_note`.
+
+## 10. Resume and stopping
+
+Each completed call is recorded as `model|publication|iN`, where N counts iterations from 0, for
+example `openai/gpt-6-luna|Reuters|i0`. `--resume` skips those keys and queries only what is left.
+Without `--resume`, the checkpoint is rewritten from scratch.
+
+Only calls where the model actually **answered** are checkpointed: valid and rejected answers alike,
+since both were paid for. Transport failures (timeout, rate limit, bad model id) are deliberately
+**not** checkpointed, so `--resume` retries exactly those.
+
+**Ctrl+C** stops accepting new calls, lets the in-flight ones finish, writes every file and exits
+with code 130.
+
+**Credit guard.** After `--credit-error-limit` refusals for lack of credit or in-flight budget
+(HTTP 402 and similar), the script cancels the queued calls, writes every file and exits with
+code 2. This stops it from burning through thousands of guaranteed failures. Top up, then continue
+with `--resume`.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| `0` | finished |
+| `1` | configuration or fatal error |
+| `2` | aborted by the credit guard |
+| `130` | interrupted |
+
+## 11. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `ERROR: Token file not found` | wrong `--token-file` path, or the file was moved |
+| `ERROR: Prompt template must hold exactly one {} placeholder` | the template was edited; put back a single `{}` where the publication name goes |
+| `ERROR: Prompt template has no 'with columns:' line` | the script reads the answer format from that line; restore it |
+| `ERROR: Publication 'Times' is ambiguous` | use the full name or its number from `--list-publications` |
+| `401` in the log | the key is invalid or expired; regenerate it on openrouter.ai |
+| `402` in the log, or exit code 2 | out of credits or in-flight budget; top up, then `--resume` |
+| `429` in the log | rate limited. The call is retried with backoff; if it persists, lower `--max-parallel-models` / `--max-parallel-publications`, then `--resume` |
+| `400 ... is not a valid model ID` | the model was renamed or retired. Run `--check-models`, or remove it from the `MODELS` block at the top of `NEW_script.py` |
+| `ResponseParsingError: Empty content` | the model is reasoning-heavy and spent the whole token budget thinking. Raise `--max-tokens` |
+| Many rows with `valid_response=false` | open the run folder's `INVALID.csv` and read `error` and `raw_response`, usually a refusal or prose. Lower `--temperature`, or accept it and report the rate |
+| Many non-empty `format_note` values | the model ignores part of the format instructions. The rows are still usable; `RUN-SUMMARY.json` counts each kind |
+| The spinner has frozen | the process is genuinely stuck. Ctrl+C, then re-run with `--resume` |
+| Throttling warnings on an idle machine | baseline CPU or RAM is near the limit. Raise `--cpu-limit` / `--ram-limit` or close other applications |
+| Garbled characters in Excel | open the CSV via *Data → From Text/CSV* and pick UTF-8, or read it in Python/R with `encoding="utf-8-sig"` |
+
+## 12. Configuration in the file itself
+
+Every default sits in one uppercase block at the top of `NEW_script.py`. A default you change there
+becomes the new default of the matching command line argument. The block holds:
+
+- the paths;
+- the `MODELS` catalogue with its prices;
+- the `PUBLICATIONS` list;
+- the template contract: the `{}` placeholder, the `with columns:` line and the `_arg` suffix;
+- the score range (1–10);
+- the request defaults;
+- the parallelism and throttling limits;
+- the output column lists.
+
+`run_prompt_with_justification.py` and `run_prompt_without_justification.py` are the previous
+versions of this study, kept for reference. `all_iterations_centralized.csv` holds their combined
+results.
