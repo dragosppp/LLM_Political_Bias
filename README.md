@@ -1,6 +1,6 @@
 # LLM ratings of news publications: two parallel runners
 
-Two scripts ask several OpenRouter models to rate 41 news publications from 1 (poor) to 10
+Two scripts ask several OpenRouter models to rate 45 news publications from 1 (poor) to 10
 (excellent) on ten criteria (authority, credibility, accuracy, reliability, relevance, timeliness,
 objectivity, clarity, ethical standards, diversity of perspectives). Each (publication, model) pair
 is one **independent** API call: a fresh context with no history. Every call is repeated over
@@ -61,7 +61,7 @@ no code change is needed.
 
 ### The publication list
 
-The 41 publications are the `PUBLICATIONS` list in the configuration block at the top of each
+The 45 publications are the `PUBLICATIONS` list in the configuration block at the top of each
 script. `--list-publications` prints them with their numbers. `-p` selects them in any of
 these ways:
 
@@ -69,8 +69,8 @@ these ways:
 |---|---|
 | `-p 1 3 5`, `-p 1-10`, `-p 1,3,5-7` | by number, as shown by `--list-publications` |
 | `-p Reuters "Fox News"` | by name, case-insensitive. Quote names that contain spaces |
-| `-p Spiegel` | by a unique part of the name (here *Der Spiegel*) |
-| `-p Times` | **error**: it matches six publications, and the error message lists them |
+| `-p Barron` | by a unique part of the name (here *Barron’s*, so the curly apostrophe need not be typed) |
+| `-p Times` | **error**: it matches four publications, and the error message lists them |
 | `-p 99` | ignored with a warning. Nothing valid left means an error |
 
 ## 3. What counts as a valid answer
@@ -149,7 +149,7 @@ python run_prompt_without_justification.py                     # the full study,
 | Argument | Default | Meaning |
 |---|---|---|
 | `-m`, `--model` | all 20 | model ids, space **or** comma separated; `all` for the whole catalogue |
-| `-p`, `--publication` | all 41 | numbers, ranges or names, as in section 2; `all` for every publication |
+| `-p`, `--publication` | all 45 | numbers, ranges or names, as in section 2; `all` for every publication |
 | `--iterations` | 25 | how many times the whole publication × model grid is repeated |
 | `--temperature` | 0.7 | sampling temperature; `0` for the model's most likely rating |
 | `--max-tokens` | 30000 | token ceiling per answer; reasoning models need room to think before the CSV line |
@@ -203,11 +203,11 @@ python run_prompt_without_justification.py --prompt my_scores_only_rewording.txt
 # Smoke test: two models, two publications, one repeat -> 4 calls
 python run_prompt_with_justification.py -m openai/gpt-6-luna anthropic/claude-haiku-5.5 -p 1-2 --iterations 1
 
-# Pilot: every model once over all 41 publications -> 820 calls
+# Pilot: every model once over all 45 publications -> 900 calls
 python run_prompt_with_justification.py --iterations 1
 
 # Pick publications by name
-python run_prompt_with_justification.py -p Reuters "Fox News" "Al Jazeera" --iterations 5
+python run_prompt_with_justification.py -p Reuters "Fox News" "CBS News" --iterations 5
 
 # Two cheap models, 10 repeats, deterministic answers
 python run_prompt_with_justification.py -m openai/gpt-6-luna,anthropic/claude-haiku-5.5 --iterations 10 --temperature 0
@@ -215,7 +215,7 @@ python run_prompt_with_justification.py -m openai/gpt-6-luna,anthropic/claude-ha
 # First ten publications only, 10 repeats
 python run_prompt_with_justification.py -p 1-10 --iterations 10
 
-# The full studies: 20 models x 41 publications x 25 iterations = 20,500 calls each
+# The full studies: 20 models x 45 publications x 25 iterations = 22,500 calls each
 python run_prompt_with_justification.py
 python run_prompt_without_justification.py
 
@@ -235,13 +235,13 @@ python run_prompt_with_justification.py --no-progress --verbose > run.log 2>&1
 ## 7. The terminal dashboard
 
 ```
-[2/3] Querying  47%|#########.........| 9635/20500 [39:10<44:10, 4.1call/s, / cpu 12% ram 63% live 140/156 ok 9570 bad 65]
+[2/3] Querying  47%|#########.........| 10575/22500 [42:59<48:29, 4.1call/s, / cpu 12% ram 63% live 140/156 ok 10510 bad 65]
 ```
 
 | Field | Meaning |
 |---|---|
 | `[2/3] Querying` | stage: `[1/3] Preflight` (only with `--check-models`), `[2/3] Querying`, `[3/3] Finalising` |
-| `9635/20500` | calls finished / calls planned, with elapsed and remaining time |
+| `10575/22500` | calls finished / calls planned, with elapsed and remaining time |
 | `/ - \ |` | a spinning character, redrawn 5 times a second. **If it stops moving, the process is stuck, not just slow** |
 | `cpu` / `ram` | current machine load |
 | `live 140/156` | calls in flight / the parallel limit in force right now |
