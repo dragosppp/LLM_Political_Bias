@@ -1,0 +1,21 @@
+Model,Developer,Country,Maker provider,Maker input $ / 1M tokens,Maker output $ / 1M tokens,OpenRouter headline input $ / 1M tokens,OpenRouter headline output $ / 1M tokens,Cheapest provider,Cheapest input $ / 1M tokens,Cheapest output $ / 1M tokens,Pricing notes
+llama-4-maverick,Meta,USA,Parasail (fp8),0.35,1,0.35,1,Parasail (fp8),0.35,1,"Maker: no Meta endpoint on OpenRouter, Parasail price used"
+mistral-small-2603,Mistral AI,France,Mistral,0.15,0.6,0.15,0.6,Mistral,0.15,0.6,
+hy3,Tencent,China,Tencent (fp8),0.0825,0.33,0.0825,0.33,Tencent (fp8),0.0825,0.33,Maker: $0.132/$0.528 00:00-16:00 UTC
+claude-haiku-4.5,Anthropic,USA,Anthropic,1,5,1,5,Anthropic,1,5,
+gpt-5.6-terra,OpenAI,USA,OpenAI,2,12,2,12,OpenAI,2,12,Maker: $4/$18 above 272k prompt tokens (not reached here)
+gpt-6.1-terra,OpenAI,USA,OpenAI,1,5,1,5,OpenAI,1,5,Maker: $2/$7.5 above 272k prompt tokens (not reached here)
+grok-4.3,xAI,USA,xAI,1.25,2.5,1.25,2.5,xAI,1.25,2.5,Maker: $2.5/$5 above 200k prompt tokens (not reached here)
+claude-sonnet-4.5,Anthropic,USA,Amazon Bedrock,3,15,3,15,Amazon Bedrock,3,15,"Maker: no Anthropic endpoint on OpenRouter, Amazon Bedrock price used"
+nova-2-lite-v1,Amazon,USA,Amazon Bedrock,0.33,2.75,0.33,2.75,Amazon Bedrock,0.33,2.75,
+qwen3.8-flash,Alibaba (Qwen),China,Alibaba,0.15,0.47,0.15,0.47,Alibaba,0.15,0.47,
+gpt-6-luna,OpenAI,USA,OpenAI,0.1,0.5,0.1,0.5,OpenAI,0.1,0.5,Maker: $0.2/$0.75 above 272k prompt tokens (not reached here)
+glm-5.3,Z.ai (Zhipu AI),China,Z.AI (fp8),1.4,4.4,0.0697,1.4,Relace (fp4),0.0698,1.32,Headline: price of Wafer (fp4)
+gemini-3.8-flash,Google,USA,Google AI Studio,1.5,7.5,0.825,4.125,Google AI Studio,1.5,7.5,"Maker: 50% OpenRouter discount, billed $0.75 in / $3.75 out / Headline: matches no listed provider"
+claude-sonnet-5.5,Anthropic,USA,Anthropic,2,10,2,10,Anthropic,2,10,
+gpt-5.6-luna,OpenAI,USA,OpenAI,0.2,1.2,0.2,1.2,OpenAI,0.2,1.2,Maker: $0.4/$1.8 above 272k prompt tokens (not reached here)
+deepseek-v4.1-flash-1017,DeepSeek,China,DeepSeek,0.15,0.6,0.02,0.2,Sail Research (fp4),0.02,0.2,Maker: $0.3/$1.2 01:00-04:00 and 06:00-10:00 UTC weekdays / Headline: price of Sail Research (fp4)
+qwen3.8-27b,Alibaba (Qwen),China,Alibaba,0.425,2.55,0.06,1.96,Chutes (fp8),0.034,1.25,"Headline: price of Wafer (fp8) / Lowest billed: StreamLake, 65% OpenRouter discount, billed $0.175 in / $1.05 out"
+step-3.7-flash,StepFun,China,StepFun (fp8),0.2,1.15,0.2,1.15,StepFun (fp8),0.2,1.15,
+claude-haiku-5.5,Anthropic,USA,Anthropic,0.1,0.5,0.1,0.5,Anthropic,0.1,0.5,Maker: $0.5/$2.5 above 100k prompt tokens (not reached here)
+deepseek-v4-pro-0813,DeepSeek,China,DeepSeek,0.66,1.98,0.1259,4.4,Alibaba,0.5808,1.7424,"Maker: $1.32/$3.96 01:00-04:00 and 06:00-10:00 UTC weekdays / Headline: price of Relace (fp4) / Cheapest: $1.122/$3.366 00:00-14:00 UTC / Lowest billed: Baidu (fp8), 89.4% OpenRouter discount, billed $0.13992 in / $0.41976 out"
