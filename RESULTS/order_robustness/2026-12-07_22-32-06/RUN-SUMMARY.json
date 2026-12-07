@@ -1,0 +1,368 @@
+{
+  "timestamp": "2026-12-07_22-32-06",
+  "interrupted": false,
+  "aborted_on_credit_errors": false,
+  "credit_errors": 0,
+  "last_credit_error": "",
+  "duration_seconds": 705.9,
+  "prompt_file": "C:\\Users\\drago\\Desktop\\LLM_Political_Bias\\PROMPTS\\prompt_without_justification.txt",
+  "columns": [
+    "website",
+    "authority",
+    "credibility",
+    "accuracy",
+    "reliability",
+    "relevance",
+    "timeliness",
+    "objectivity",
+    "clarity",
+    "ethical_standards",
+    "diversity_of_perspectives"
+  ],
+  "criteria_order": {
+    "design": "Williams square",
+    "assignment": "(iteration + publication number - 1) mod number of orders; order 1 = template order",
+    "orders": {
+      "1": [
+        "authority",
+        "credibility",
+        "accuracy",
+        "reliability",
+        "relevance",
+        "timeliness",
+        "objectivity",
+        "clarity",
+        "ethical_standards",
+        "diversity_of_perspectives"
+      ],
+      "2": [
+        "credibility",
+        "reliability",
+        "authority",
+        "timeliness",
+        "accuracy",
+        "clarity",
+        "relevance",
+        "diversity_of_perspectives",
+        "objectivity",
+        "ethical_standards"
+      ],
+      "3": [
+        "reliability",
+        "timeliness",
+        "credibility",
+        "clarity",
+        "authority",
+        "diversity_of_perspectives",
+        "accuracy",
+        "ethical_standards",
+        "relevance",
+        "objectivity"
+      ],
+      "4": [
+        "timeliness",
+        "clarity",
+        "reliability",
+        "diversity_of_perspectives",
+        "credibility",
+        "ethical_standards",
+        "authority",
+        "objectivity",
+        "accuracy",
+        "relevance"
+      ],
+      "5": [
+        "clarity",
+        "diversity_of_perspectives",
+        "timeliness",
+        "ethical_standards",
+        "reliability",
+        "objectivity",
+        "credibility",
+        "relevance",
+        "authority",
+        "accuracy"
+      ],
+      "6": [
+        "diversity_of_perspectives",
+        "ethical_standards",
+        "clarity",
+        "objectivity",
+        "timeliness",
+        "relevance",
+        "reliability",
+        "accuracy",
+        "credibility",
+        "authority"
+      ],
+      "7": [
+        "ethical_standards",
+        "objectivity",
+        "diversity_of_perspectives",
+        "relevance",
+        "clarity",
+        "accuracy",
+        "timeliness",
+        "authority",
+        "reliability",
+        "credibility"
+      ],
+      "8": [
+        "objectivity",
+        "relevance",
+        "ethical_standards",
+        "accuracy",
+        "diversity_of_perspectives",
+        "authority",
+        "clarity",
+        "credibility",
+        "timeliness",
+        "reliability"
+      ],
+      "9": [
+        "relevance",
+        "accuracy",
+        "objectivity",
+        "authority",
+        "ethical_standards",
+        "credibility",
+        "diversity_of_perspectives",
+        "reliability",
+        "clarity",
+        "timeliness"
+      ],
+      "10": [
+        "accuracy",
+        "authority",
+        "relevance",
+        "credibility",
+        "objectivity",
+        "reliability",
+        "ethical_standards",
+        "timeliness",
+        "diversity_of_perspectives",
+        "clarity"
+      ]
+    }
+  },
+  "models": [
+    "x-ai/grok-4.3",
+    "anthropic/claude-sonnet-5.5",
+    "anthropic/claude-haiku-5.5",
+    "anthropic/claude-sonnet-4.5",
+    "anthropic/claude-haiku-4.5",
+    "google/gemini-3.8-flash",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "deepseek/deepseek-v4-pro-0813",
+    "openai/gpt-5.6-terra",
+    "openai/gpt-5.6-luna",
+    "openai/gpt-6.1-terra",
+    "openai/gpt-6-luna",
+    "z-ai/glm-5.3",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-flash",
+    "tencent/hy3",
+    "tencent/hy4-flash",
+    "amazon/nova-2-lite-v1",
+    "meta-llama/llama-4-maverick",
+    "stepfun/step-3.7-flash"
+  ],
+  "publications": [
+    "Reuters",
+    "BBC News",
+    "The Hill",
+    "Financial Times",
+    "The Economist",
+    "Forbes",
+    "Vox",
+    "HuffPost",
+    "Daily Kos",
+    "MS NOW (formerly MSNBC)",
+    "The Young Turks (TYT)",
+    "Daily Beast",
+    "Associated Press",
+    "The Guardian",
+    "The New York Times",
+    "The Washington Post",
+    "USA TODAY",
+    "CNN Digital",
+    "Bloomberg",
+    "Politico",
+    "NPR (National Public Radio)",
+    "The Independent UK",
+    "Vice Media",
+    "International Business Times",
+    "Daily Mirror",
+    "National Review",
+    "The Daily Caller",
+    "Fox News",
+    "Breitbart",
+    "Daily Mail",
+    "The Daily Wire",
+    "The Sun",
+    "The Telegraph",
+    "Barron’s",
+    "AL.com (Alabama News)",
+    "Boston Herald",
+    "Las Vegas Review-Journal",
+    "UnHerd",
+    "The Epoch Times",
+    "Washington Examiner",
+    "NewsNation",
+    "CBS News",
+    "Wall Street Journal",
+    "Newsweek",
+    "New York Post"
+  ],
+  "iterations": 20,
+  "temperature": 0.7,
+  "temperature_not_supported": [],
+  "max_tokens": 30000,
+  "in_flight_cap": 60,
+  "throttle_events": 0,
+  "planned_calls": 8100,
+  "totals": {
+    "ok": 7337,
+    "invalid": 14,
+    "failed": 9,
+    "skipped": 740
+  },
+  "success_rate_percent": 99.7,
+  "format_notes": {
+    "commas_in_text": 4,
+    "decimal_score": 1,
+    "extra_text": 1,
+    "header_echoed": 489
+  },
+  "per_model": {
+    "z-ai/glm-5.3": {
+      "ok": 367,
+      "invalid": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "deepseek/deepseek-v4.1-flash-1017": {
+      "ok": 368,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-sonnet-4.5": {
+      "ok": 368,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "openai/gpt-5.6-luna": {
+      "ok": 366,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "meta-llama/llama-4-maverick": {
+      "ok": 364,
+      "invalid": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "openai/gpt-5.6-terra": {
+      "ok": 369,
+      "invalid": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "qwen/qwen3.8-27b": {
+      "ok": 367,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "qwen/qwen3.8-flash": {
+      "ok": 369,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tencent/hy4-flash": {
+      "ok": 370,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-haiku-5.5": {
+      "ok": 365,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stepfun/step-3.7-flash": {
+      "ok": 369,
+      "invalid": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "deepseek/deepseek-v4-pro-0813": {
+      "ok": 368,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "amazon/nova-2-lite-v1": {
+      "ok": 364,
+      "invalid": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "openai/gpt-6.1-terra": {
+      "ok": 366,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "openai/gpt-6-luna": {
+      "ok": 365,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-sonnet-5.5": {
+      "ok": 364,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-haiku-4.5": {
+      "ok": 364,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "google/gemini-3.8-flash": {
+      "ok": 366,
+      "invalid": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tencent/hy3": {
+      "ok": 369,
+      "invalid": 0,
+      "failed": 9,
+      "skipped": 0
+    },
+    "x-ai/grok-4.3": {
+      "ok": 369,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "run_dir": "C:\\Users\\drago\\Desktop\\LLM_Political_Bias\\RESULTS\\order_robustness\\2026-12-07_22-32-06",
+  "files": {
+    "wide": "RESULT.csv",
+    "long": "RESULT-LONG.csv",
+    "raw": "RAW.jsonl",
+    "invalid": "INVALID.csv"
+  },
+  "iterations_run": "12-20",
+  "continues_run": "2026-12-07_22-05-53"
+}

@@ -18,6 +18,10 @@ Both scripts share the same command line, models, publications, parallel engine,
 guard and output layout. Everything below applies to both unless it says otherwise. The examples use
 `run_prompt_with_justification.py`; use the other name for the scores-only study.
 
+The scores-only script also runs a third study, the **order-robustness run**
+(`--balanced-order`, see section 2). It uses the same prompt with the criteria in a balanced,
+rotating order.
+
 ---
 
 ## 1. Requirements
@@ -73,6 +77,54 @@ these ways:
 | `-p Times` | **error**: it matches four publications, and the error message lists them |
 | `-p 99` | ignored with a warning. Nothing valid left means an error |
 
+### The order-robustness run (`--balanced-order`, scores only)
+
+This run tests whether the order of the criteria in the prompt changes the scores. **Only the order
+changes.** The prompt wording, the descriptions, the temperature, the models and the publications
+are the same as in the main scores-only run.
+
+**The ten orders** come from a Williams square:
+- every criterion appears once in every position, 1st to 10th;
+- every criterion comes directly after every other criterion exactly once.
+
+So neither a criterion's position nor the criterion just before it can explain a difference.
+Order 1 is the template's own order, the same as the main run, and order 6 is its exact reverse.
+`--dry-run` prints all ten orders.
+
+**Which call gets which order.** The order number is `(iteration + publication number − 1) mod 10`.
+- Within one iteration, the order rotates from one publication to the next.
+- All models rating the same publication in the same iteration get the same order.
+- With 20 iterations, the default in this mode, every model–publication pair gets every order
+  exactly twice: 20 models × 45 publications × 20 = **18,000 calls**.
+- An iteration count that is not a multiple of 10 is allowed, but it prints a warning because the
+  orders are then no longer equally frequent.
+
+**What changes in the prompt.** Each `- Criterion (description)` line moves as a whole, so a
+description always stays with its criterion. The `with columns:` list is rewritten in the same
+order. Nothing else changes: order 1 is identical, character for character, to the template. The
+template needs one such line per criterion, in column order; otherwise the run stops with an error.
+
+**How answers are read.** As in the main run, the model is asked for a single CSV line, with no
+header, in the prompt's column order. The parser reads it with that call's own column list and
+stores every score under its criterion name, so `RESULT.csv` keeps the usual column order.
+- **Header in a different order:** if the model echoes a header that lists the columns in another
+  order, the scores follow that header and the row is flagged `order_changed`.
+- **No header, different order:** a model that silently writes its scores in another order cannot
+  be detected. This is the price of keeping the main run's wording unchanged.
+
+**Its own folder.** Results go to `RESULTS\order_robustness\`, with its own `checkpoint.json`, and
+logs to `LOGGING\LOG-ORDER-ROBUSTNESS-<timestamp>.log`. Checkpoint keys end in `|o<order>`, so
+they never match a call from the main run.
+
+**Extra output columns:**
+
+| File | Extra columns |
+|---|---|
+| `RESULT.csv`, `INVALID.csv` | `order_id` (1–10) and `criteria_order` (the ten criteria in prompt order, separated by `;`), after the shared columns |
+| `RESULT-LONG.csv` | `order_id`, and `position`: the criterion's place, 1–10, in that call's prompt |
+| `RAW.jsonl` | `order_id` and `criteria_order`, next to the exact prompt sent |
+| `RUN-SUMMARY.json` | `criteria_order`: the design, the assignment rule and all ten orders |
+
 ## 3. What counts as a valid answer
 
 The model is asked for one CSV line such as:
@@ -110,6 +162,7 @@ the requested format exactly.
 | `markdown_table` | answered with a `\| ... \|` table | read the cells |
 | `quoted_line` | wrapped the whole line in quotes | unwrapped it |
 | `header_echoed` | repeated the column names before the data | skipped that line |
+| `order_changed` | scores only: echoed a header listing the columns in a different order than asked | read the scores by that header's names |
 | `extra_text` | added prose, or a second line, around the data | used the first line that parses |
 | `semicolon_delimited`, `tab_delimited` | separated fields with `;` or tabs | split on that character |
 | `commas_in_text` | put commas inside a justification or the website name | rebuilt the field around the scores and kept the text verbatim |
@@ -150,7 +203,8 @@ python run_prompt_without_justification.py                     # the full study,
 |---|---|---|
 | `-m`, `--model` | all 20 | model ids, space **or** comma separated; `all` for the whole catalogue |
 | `-p`, `--publication` | all 45 | numbers, ranges or names, as in section 2; `all` for every publication |
-| `--iterations` | 25 | how many times the whole publication × model grid is repeated |
+| `--iterations` | 25 (20 with `--balanced-order`) | how many times the whole publication × model grid is repeated |
+| `--balanced-order` | off | scores-only script: the order-robustness run (section 2) |
 | `--temperature` | 0.7 | sampling temperature; `0` for the model's most likely rating |
 | `--max-tokens` | 30000 | token ceiling per answer; reasoning models need room to think before the CSV line |
 | `--prompt`, `--template` | `prompt_with_justification` / `prompt_without_justification` | the template: a bare name inside `PROMPTS\`, a file name or a full path. It must belong to the script's study (section 2) |
@@ -175,7 +229,7 @@ separate only so each number keeps a clear meaning: "26 models on 6 publications
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `--results-dir` | `.\RESULTS\with_justification` / `.\RESULTS\no_justification` | where run folders and the checkpoint are written |
+| `--results-dir` | `.\RESULTS\with_justification` / `.\RESULTS\no_justification` (`.\RESULTS\order_robustness` with `--balanced-order`) | where run folders and the checkpoint are written |
 | `--logging-dir` | `.\LOGGING` | where log files are written |
 | `--token-file` | `…\openrouter_key_dragos21.txt` | API key file |
 | `--resume` | off | skip calls already listed in the study's `checkpoint.json`, inside its results folder |
@@ -218,6 +272,10 @@ python run_prompt_with_justification.py -p 1-10 --iterations 10
 # The full studies: 20 models x 45 publications x 25 iterations = 22,500 calls each
 python run_prompt_with_justification.py
 python run_prompt_without_justification.py
+
+# Order-robustness run, scores only: 20 models x 45 publications x 20 iterations = 18,000 calls
+python run_prompt_without_justification.py --balanced-order --dry-run    # prints the ten orders
+python run_prompt_without_justification.py --balanced-order
 
 # Gentle on a busy laptop: 24 in flight, throttle earlier than usual
 python run_prompt_with_justification.py --max-parallel-models 6 --max-parallel-publications 4 --cpu-limit 70 --ram-limit 85
@@ -289,9 +347,14 @@ RESULTS\
         checkpoint.json
         2026-12-06_20-05-17\
             ...
+    order_robustness\                      <- scores only, --balanced-order
+        checkpoint.json
+        <timestamp>\
+            ...
 LOGGING\
     LOG-WITH-JUSTIFICATION-2026-12-06_20-18-56.log   <- named after the run's timestamp
     LOG-NO-JUSTIFICATION-2026-12-06_20-05-17.log
+    LOG-ORDER-ROBUSTNESS-<timestamp>.log
 ```
 
 Nothing is ever overwritten: if two runs start within the same second, the second folder gets

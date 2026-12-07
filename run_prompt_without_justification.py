@@ -5,6 +5,12 @@ every answer is one CSV line holding the website and a 1-10 score for each crite
 Templates that ask for justifications (<criterion>_arg columns) belong to run_prompt_with_justification.py,
 which runs that study.
 
+--balanced-order runs the order-robustness study: the same prompt, with the criteria lines (each with its
+description) and the column list reordered per call following a 10-order Williams square, so every
+criterion appears equally often in every position and directly after every other criterion. The order is
+rotated by publication; with 20 iterations each model-publication pair gets every order exactly twice.
+Scores are stored by criterion name, together with each criterion's position in that call's prompt.
+
 Looping logic:
     for iteration in range(ITERATIONS):
         for publication in publications:
@@ -23,9 +29,9 @@ import re
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
-from functools import wraps
+from functools import lru_cache, wraps
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -128,6 +134,15 @@ PUBLICATIONS = [
 PROMPT_PLACEHOLDER = '{}'  # Replaced by the publication name; the template must hold exactly one
 COLUMNS_LINE_PATTERN = r'with columns:\s*(.+)'  # The template line naming the expected CSV columns
 JUSTIFICATION_SUFFIX = '_arg'  # A <criterion>_arg column means the template wants justifications: rejected
+CRITERION_LINE_PATTERN = r'-\s+([^(\n]+?)\s*\('  # A criterion line '- Name (description)', moved as one piece
+
+# Order-robustness study (--balanced-order): only the order of the criteria changes between calls
+ORDER_RESULT_FILE_PATH = r'C:\Users\drago\Desktop\LLM_Political_Bias\RESULTS\order_robustness'  # Own checkpoint
+ORDER_LOG_FILE_PREFIX = 'LOG-ORDER-ROBUSTNESS'
+ORDER_ITERATIONS = 20  # Two passes through the 10 Williams orders for every model-publication pair
+ORDER_SEPARATOR = ';'  # Joins the criteria in criteria_order
+ORDER_COLUMNS = ["order_id", "criteria_order"]  # Added to RESULT.csv and INVALID.csv
+ORDER_POSITION_COLUMN = "position"  # Added to RESULT-LONG.csv: the criterion's place in that call's prompt
 
 # Expected answer contract
 SCORE_MIN = 1
@@ -148,6 +163,7 @@ NOTE_CODE_FENCE = 'code_fence'
 NOTE_MARKDOWN_TABLE = 'markdown_table'
 NOTE_QUOTED_LINE = 'quoted_line'
 NOTE_HEADER_ECHOED = 'header_echoed'
+NOTE_ORDER_CHANGED = 'order_changed'  # The echoed header lists the columns in another order; scores mapped by it
 NOTE_EXTRA_TEXT = 'extra_text'
 NOTE_COMMAS_IN_TEXT = 'commas_in_text'
 NOTE_EMPTY_FIELD = 'empty_field'  # Blank fields dropped by the repair, e.g. from a trailing comma
@@ -302,11 +318,14 @@ class Task:
     iteration: int
     publication: Publication
     model: str
+    order_id: int = 0  # 1-based balanced order (--balanced-order); 0 keeps the template's own order
+    criteria: Tuple[str, ...] = ()  # The criteria in this call's prompt order; empty means the template order
 
     @property
     def key(self) -> str:
-        """Checkpoint and log key identifying this exact call."""
-        return f"{self.model}|{self.publication.name}|i{self.iteration}"
+        """Checkpoint and log key identifying this exact call; a balanced order adds its number."""
+        order = f"|o{self.order_id}" if self.order_id else ''
+        return f"{self.model}|{self.publication.name}|i{self.iteration}{order}"
 
     @property
     def provider(self) -> str:
@@ -341,6 +360,7 @@ class CandidateRow:
     fields: List[str]
     notes: List[str] = field(default_factory=list)
     joiner: str = COMMA_JOINER
+    columns: Tuple[str, ...] = ()  # Column order of a header echoed above this line, when it differs
 
 
 # ----------------------------------------------------------------------------------
@@ -369,11 +389,11 @@ def unique_path(path: Path) -> Path:
     return path
 
 
-def setup_logging(logging_dir: str, timestamp: str, console_level: int) -> Path:
+def setup_logging(logging_dir: str, timestamp: str, console_level: int, prefix: str = LOG_FILE_PREFIX) -> Path:
     """Sends full detail to a timestamped log file and only the chosen level to the console."""
     log_dir = Path(logging_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = unique_path(log_dir / f"{LOG_FILE_PREFIX}-{timestamp}.log")
+    log_file = unique_path(log_dir / f"{prefix}-{timestamp}.log")
 
     LOGGER.setLevel(logging.INFO)
     LOGGER.handlers.clear()
@@ -462,6 +482,58 @@ def load_prompt_template(path: str) -> PromptTemplate:
     LOGGER.info("Loaded prompt template %s: %d criteria, scores only, %d CSV columns",
                 template.path, len(template.score_columns), len(columns))
     return template
+
+
+@lru_cache(maxsize=None)
+def reorder_template(template: PromptTemplate, criteria: Tuple[str, ...]) -> PromptTemplate:
+    """The same prompt with its criteria lines and its column list in the given order.
+
+    Each '- Name (description)' line moves as a whole, so a description stays with its criterion, and no
+    other character of the template changes. The template's own order gives back the template text.
+    """
+    if sorted(criteria) != sorted(template.score_columns):
+        raise InputError(f"Order {list(criteria)} is not a permutation of the criteria {template.score_columns}")
+    lines = template.text.split('\n')
+    slots = [i for i, line in enumerate(lines) if re.match(CRITERION_LINE_PATTERN, line)]
+    line_of = {normalise_column(re.match(CRITERION_LINE_PATTERN, lines[i]).group(1)): lines[i] for i in slots}
+    if list(line_of) != template.score_columns:
+        raise InputError(f"--balanced-order needs one '- Criterion (description)' line per column, in column "
+                         f"order; the template has {list(line_of)} for {template.score_columns}: {template.path}")
+    for slot, criterion in zip(slots, criteria):
+        lines[slot] = line_of[criterion]
+    text = '\n'.join(lines)
+
+    match = re.search(COLUMNS_LINE_PATTERN, text, re.IGNORECASE)
+    written = match.group(1)
+    body = written.rstrip()
+    period = '.' if body.endswith('.') else ''
+    names = [name.strip() for name in body.rstrip('.').split(',') if name.strip()]
+    name_of = {normalise_column(name): name for name in names}  # Keep each column name exactly as written
+    listing = ', '.join(name_of[column] for column in (template.id_column,) + tuple(criteria))
+    text = text[:match.start(1)] + listing + period + written[len(body):] + text[match.end(1):]
+    return PromptTemplate(path=template.path, text=text, columns=(template.id_column,) + tuple(criteria))
+
+
+def williams_orders(size: int) -> List[List[int]]:
+    """Williams square for an even number of items, relabelled so the first order is 0, 1, 2, ...
+
+    Built from the sequence 0, 1, n-1, 2, n-2, ... and its cyclic shifts: across the orders every item
+    takes every position once and directly follows every other item exactly once.
+    """
+    if size < 2 or size % 2:
+        raise InputError(f"--balanced-order needs an even number of criteria (one Williams square), got {size}")
+    base = [0] + [x for k in range(1, size // 2 + 1) for x in (k, size - k)][:size - 1]
+    label = {symbol: base.index(symbol) for symbol in base}
+    return [[label[(symbol + shift) % size] for symbol in base] for shift in range(size)]
+
+
+def balanced_orders(template: PromptTemplate) -> List[Tuple[str, ...]]:
+    """The criteria orders of the order-robustness study, checked against the template text."""
+    criteria = template.score_columns
+    orders = [tuple(criteria[k] for k in order) for order in williams_orders(len(criteria))]
+    for order in orders:
+        reorder_template(template, order)  # Raises InputError now rather than inside a worker thread
+    return orders
 
 
 def parse_selection(values: Optional[Sequence[str]], split_whitespace: bool = True) -> Optional[List[str]]:
@@ -690,12 +762,16 @@ def split_line(line: str, expected: int) -> CandidateRow:
     return row
 
 
-def is_header_row(fields: List[str], template: PromptTemplate) -> bool:
-    """True when the fields are the template's own column names, echoed back by the model.
+def header_order(fields: List[str], template: PromptTemplate) -> Optional[Tuple[str, ...]]:
+    """The columns of an echoed header line in the order the model wrote them, or None for any other line.
 
-    The template's column line ends with a period, which models often copy, so a trailing '.' is ignored.
+    A header starts with the website column and then names every criterion once, in any order. The
+    template's column line ends with a period, which models often copy, so a trailing '.' is ignored.
     """
-    return [normalise_column(f).rstrip('.') for f in fields if f.strip()] == list(template.columns)
+    names = tuple(normalise_column(f).rstrip('.') for f in fields if f.strip())
+    if names and names[0] == template.id_column and sorted(names[1:]) == sorted(template.score_columns):
+        return names
+    return None
 
 
 def candidate_rows(text: str, template: PromptTemplate) -> Tuple[List[CandidateRow], List[str]]:
@@ -714,6 +790,7 @@ def candidate_rows(text: str, template: PromptTemplate) -> Tuple[List[CandidateR
     cleaned = cleaned.replace('`', '')
 
     rows: List[CandidateRow] = []
+    echoed: Tuple[str, ...] = ()  # Column order of the last header seen, when it differs from the template
     for line in cleaned.splitlines():
         line = line.strip()
         if not line:
@@ -726,9 +803,12 @@ def candidate_rows(text: str, template: PromptTemplate) -> Tuple[List[CandidateR
         else:
             row = split_line(line, len(template.columns))
         row.fields = [f.strip() for f in row.fields]
-        if is_header_row(row.fields, template):
+        order = header_order(row.fields, template)
+        if order is not None:
             add_note(notes, NOTE_HEADER_ECHOED)
+            echoed = order if order != template.columns else ()
             continue
+        row.columns = echoed
         rows.append(row)
     return rows, notes
 
@@ -813,8 +893,12 @@ def extract_ratings(text: str, template: PromptTemplate) -> Tuple[Optional[Dict[
 
     best_reason, best_width = '', -1
     for row in rows:
-        ratings, row_notes, reason = parse_rating_row(row, template)
+        # Below a header that lists the columns in another order, the scores follow that header, not the prompt
+        row_template = replace(template, columns=row.columns) if row.columns else template
+        ratings, row_notes, reason = parse_rating_row(row, row_template)
         if ratings is not None:
+            if row.columns:
+                add_note(notes, NOTE_ORDER_CHANGED)
             for label in row.notes + row_notes:
                 add_note(notes, label)
             if len(rows) > 1:
@@ -1039,8 +1123,9 @@ class ProgressTracker:
 class ResultWriter:
     """Owns the four output files and serialises the writes coming from worker threads."""
 
-    def __init__(self, results_dir: Path, timestamp: str, template: PromptTemplate):
+    def __init__(self, results_dir: Path, timestamp: str, template: PromptTemplate, balanced: bool = False):
         self.template = template
+        self.balanced = balanced  # Order-robustness study: every row also records the criteria order
         self.run_dir = unique_path(results_dir / timestamp)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.paths = {
@@ -1049,9 +1134,12 @@ class ResultWriter:
             'raw': self.run_dir / RAW_FILE_NAME,
             'invalid': self.run_dir / INVALID_FILE_NAME,
         }
-        wide_columns = (SHARED_COLUMNS + ["valid_response"] + list(template.columns) + ["format_note"]
-                        + METRIC_COLUMNS + ["error"])
-        long_columns = SHARED_COLUMNS + [template.id_column] + LONG_COLUMNS + METRIC_COLUMNS
+        order_columns = ORDER_COLUMNS if balanced else []
+        wide_columns = (SHARED_COLUMNS + order_columns + ["valid_response"] + list(template.columns)
+                        + ["format_note"] + METRIC_COLUMNS + ["error"])
+        long_columns = SHARED_COLUMNS + order_columns[:1] + [template.id_column] + LONG_COLUMNS + METRIC_COLUMNS
+        if balanced:
+            long_columns.insert(long_columns.index(LONG_COLUMNS[-1]), ORDER_POSITION_COLUMN)
         self._lock = Lock()
         self._wide_file = open(self.paths['wide'], 'w', newline='', encoding=RESULT_FILE_ENCODING)
         self._long_file = open(self.paths['long'], 'w', newline='', encoding=RESULT_FILE_ENCODING)
@@ -1062,7 +1150,7 @@ class ResultWriter:
         self._invalid = csv.writer(self._invalid_file, quoting=csv.QUOTE_ALL)
         self._wide.writerow(wide_columns)
         self._long.writerow(long_columns)
-        self._invalid.writerow(INVALID_COLUMNS)
+        self._invalid.writerow(SHARED_COLUMNS + order_columns + INVALID_COLUMNS[len(SHARED_COLUMNS):])
         LOGGER.info("Writing results to %s", self.run_dir)
 
     def write(self, result: CallResult) -> None:
@@ -1074,17 +1162,20 @@ class ResultWriter:
         metrics = [round(result.latency, 3),
                    result.usage.get('prompt_tokens', ''),
                    result.usage.get('completion_tokens', '')]
+        order = [task.order_id, ORDER_SEPARATOR.join(task.criteria)] if self.balanced else []
+        balance = {'order_id': task.order_id, 'criteria_order': list(task.criteria)} if self.balanced else {}
 
         with self._lock:
-            self._wide.writerow(shared + ['true' if result.is_valid else 'false'] + values
+            self._wide.writerow(shared + order + ['true' if result.is_valid else 'false'] + values
                                 + [result.format_note] + metrics + [result.error])
             if result.is_valid:
                 # Every criterion row of one call repeats that call's metrics, so sum tokens from RESULT.csv
                 for criterion in template.score_columns:
-                    self._long.writerow(shared + [ratings[template.id_column], criterion, ratings[criterion]]
-                                        + metrics)
+                    position = [task.criteria.index(criterion) + 1] if self.balanced else []
+                    self._long.writerow(shared + order[:1] + [ratings[template.id_column], criterion] + position
+                                        + [ratings[criterion]] + metrics)
             else:
-                self._invalid.writerow(shared + [result.error, result.format_note, result.raw] + metrics)
+                self._invalid.writerow(shared + order + [result.error, result.format_note, result.raw] + metrics)
             self._raw_file.write(json.dumps({
                 'call_id': result.call_id,
                 'timestamp': result.timestamp,
@@ -1093,6 +1184,7 @@ class ResultWriter:
                 'publication_number': task.publication.number,
                 'provider': task.provider,
                 'model': task.model,
+                **balance,
                 'temperature': RUNTIME["temperature"],
                 'temperature_applied': result.temperature_applied,
                 'max_tokens': RUNTIME["max_tokens"],
@@ -1129,10 +1221,24 @@ def write_run_summary(run_dir: Path, payload: Dict[str, Any]) -> Path:
 # Work
 # ----------------------------------------------------------------------------------
 
-def build_tasks(publications: List[Publication], models: List[str], iterations: int) -> List[Task]:
-    """Builds the flat task list, iteration-major so an interruption leaves whole iterations done."""
-    return [Task(iteration=i, publication=p, model=m)
-            for i in range(iterations) for p in publications for m in models]
+def build_tasks(publications: List[Publication], models: List[str], iterations: int,
+                orders: Optional[List[Tuple[str, ...]]] = None) -> List[Task]:
+    """Builds the flat task list, iteration-major so an interruption leaves whole iterations done.
+
+    With balanced orders, a call gets order (iteration + publication number - 1) mod n: the order rotates by
+    publication within an iteration, every model rating that publication in that iteration sees the same
+    order, and n consecutive iterations give each model-publication pair every order once.
+    """
+    tasks = []
+    for i in range(iterations):
+        for p in publications:
+            order_id, criteria = 0, ()
+            if orders:
+                index = (i + p.number - 1) % len(orders)
+                order_id, criteria = index + 1, orders[index]
+            tasks.extend(Task(iteration=i, publication=p, model=m, order_id=order_id, criteria=criteria)
+                         for m in models)
+    return tasks
 
 
 def process_task(client: OpenAI, task: Task, template: PromptTemplate, writer: ResultWriter,
@@ -1147,7 +1253,8 @@ def process_task(client: OpenAI, task: Task, template: PromptTemplate, writer: R
         LOGGER.info("SKIPPED %s (already completed)", task.key)
         return task.model, OUTCOME_SKIPPED, ''
 
-    prompt = template.render(task.publication.name)
+    call_template = reorder_template(template, task.criteria) if task.criteria else template
+    prompt = call_template.render(task.publication.name)
     started = time.perf_counter()
     raw, error, usage, ratings, applied, format_note = "", "", {}, None, '', ''
     try:
@@ -1157,7 +1264,7 @@ def process_task(client: OpenAI, task: Task, template: PromptTemplate, writer: R
         finally:
             limiter.release()
         applied = TEMPERATURE_NOT_SUPPORTED_LABEL if sent is None else sent
-        ratings, format_note, reason = extract_ratings(raw, template)
+        ratings, format_note, reason = extract_ratings(raw, call_template)
         if ratings is None:
             error = f"{INVALID_RESPONSE_ERROR}: {reason}"
     except Exception as exc:
@@ -1273,8 +1380,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('-p', '--publication', nargs='+', metavar='PUBLICATION',
                         help="Publications to rate: numbers from --list-publications, ranges like '1-5', or "
                              "names (quote names with spaces); omit or 'all' rates every publication")
-    parser.add_argument('--iterations', type=int, default=ITERATIONS,
-                        help="How many times the whole publication x model grid is repeated")
+    parser.add_argument('--iterations', type=int, default=argparse.SUPPRESS,
+                        help=f"How many times the whole publication x model grid is repeated "
+                             f"(default: {ITERATIONS}, or {ORDER_ITERATIONS} with --balanced-order)")
+    parser.add_argument('--balanced-order', action='store_true',
+                        help="Order-robustness study: reorder the criteria per call following a Williams square, "
+                             "rotated by publication; writes to its own results folder and log")
     parser.add_argument('--temperature', type=float, default=TEMPERATURE,
                         help="Sampling temperature; models that reject it are retried without it and flagged")
     parser.add_argument('--max-tokens', type=int, default=MAX_TOKENS, help="Token limit per answer")
@@ -1295,7 +1406,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--no-throttle', action='store_true', help="Never reduce parallelism on load")
     parser.add_argument('--prompt', '--template', dest='prompt', default=DEFAULT_PROMPT,
                         help=f"Prompt template: a name inside {PROMPTS_DIR}, a file name or a full path")
-    parser.add_argument('--results-dir', default=RESULT_FILE_PATH, help="Where result files are written")
+    parser.add_argument('--results-dir', default=argparse.SUPPRESS,
+                        help=f"Where result files and the checkpoint are written (default: {RESULT_FILE_PATH}, "
+                             f"or {ORDER_RESULT_FILE_PATH} with --balanced-order)")
     parser.add_argument('--logging-dir', default=LOGGING_DIR, help="Where log files are written")
     parser.add_argument('--token-file', default=TOKEN_FILE, help="File holding the OpenRouter API key")
     parser.add_argument('--resume', action='store_true', help="Skip calls recorded in the checkpoint file")
@@ -1327,8 +1440,16 @@ def print_publications() -> None:
         print(f"  {index:2}. {name}")
 
 
+def order_balance_warning(orders: Optional[List[Tuple[str, ...]]], iterations: int) -> str:
+    """Explains why the orders will not be perfectly balanced, or returns '' when they are."""
+    if orders and iterations % len(orders):
+        return (f"{iterations} iterations is not a multiple of {len(orders)} orders, so some orders will appear "
+                f"once more than others for each model-publication pair")
+    return ''
+
+
 def print_dry_run(models: List[str], publications: List[Publication], template: PromptTemplate,
-                  args: argparse.Namespace, cap: int) -> None:
+                  args: argparse.Namespace, cap: int, orders: Optional[List[Tuple[str, ...]]] = None) -> None:
     """Prints the workload that would be executed, without making any API call."""
     throttle = 'off' if args.no_throttle else f"cpu {args.cpu_limit:.0f}% / ram {args.ram_limit:.0f}%"
     print("DRY RUN - no API calls are made")
@@ -1336,6 +1457,16 @@ def print_dry_run(models: List[str], publications: List[Publication], template: 
     print(f"  publications      : {len(publications)} -> {'; '.join(p.name for p in publications)}")
     print(f"  prompt template   : {template.path}")
     print(f"  answer columns    : {len(template.columns)} ({len(template.score_columns)} criteria, scores only)")
+    if orders:
+        print(f"  criteria order    : balanced, {len(orders)} Williams orders rotated by publication "
+              f"(order 1 = template order)")
+        for number, order in enumerate(orders, start=1):
+            print(f"      {number:2}. {', '.join(order)}")
+        warning = order_balance_warning(orders, args.iterations)
+        if warning:
+            print(f"  WARNING           : {warning}")
+    else:
+        print("  criteria order    : template order")
     print(f"  iterations        : {args.iterations}")
     print(f"  total API calls   : {len(models) * len(publications) * args.iterations}")
     print(f"  in-flight cap     : {cap} ({args.max_parallel_models} models x "
@@ -1374,9 +1505,17 @@ def main() -> int:
         print_publications()
         return EXIT_OK
 
+    # The order-robustness study has its own defaults, so it never shares a folder or checkpoint with the main one
+    balanced = args.balanced_order
+    if not hasattr(args, 'iterations'):
+        args.iterations = ORDER_ITERATIONS if balanced else ITERATIONS
+    if not hasattr(args, 'results_dir'):
+        args.results_dir = ORDER_RESULT_FILE_PATH if balanced else RESULT_FILE_PATH
+
     timestamp = datetime.now().strftime(TIMESTAMP_FORMAT)
     show_progress = not args.no_progress
-    setup_logging(args.logging_dir, timestamp, logging.INFO if args.verbose else logging.WARNING)
+    setup_logging(args.logging_dir, timestamp, logging.INFO if args.verbose else logging.WARNING,
+                  ORDER_LOG_FILE_PREFIX if balanced else LOG_FILE_PREFIX)
 
     RUNTIME.update(max_retries=args.max_retries, temperature=args.temperature, max_tokens=args.max_tokens,
                    credit_error_limit=args.credit_error_limit)
@@ -1386,9 +1525,13 @@ def main() -> int:
         template = load_prompt_template(resolve_prompt_file(args.prompt))
         publications = select_publications(parse_selection(args.publication, split_whitespace=False))
         models = select_models(parse_selection(args.model))
+        orders = balanced_orders(template) if balanced else None
+        warning = order_balance_warning(orders, args.iterations)
+        if warning:
+            LOGGER.warning("%s", warning)
 
         if args.dry_run:
-            print_dry_run(models, publications, template, args, cap)
+            print_dry_run(models, publications, template, args, cap, orders)
             return EXIT_OK
 
         client = create_robust_client(read_token(args.token_file), args.timeout)
@@ -1404,11 +1547,14 @@ def main() -> int:
         if ENABLE_CHECKPOINTING and not args.no_checkpoint:
             tracker = ProgressTracker(results_dir / CHECKPOINT_FILENAME, args.resume)
 
-        tasks = build_tasks(publications, models, args.iterations)
+        tasks = build_tasks(publications, models, args.iterations, orders)
         pending = [t for t in tasks if not (tracker and tracker.is_completed(t.key))]
         LOGGER.info("=" * 60)
         LOGGER.info("Run %s: %d models x %d publications x %d iterations = %d calls (%d pending), cap %d",
                     timestamp, len(models), len(publications), args.iterations, len(tasks), len(pending), cap)
+        if orders:
+            for number, order in enumerate(orders, start=1):
+                LOGGER.info("Criteria order %2d: %s", number, ', '.join(order))
         LOGGER.info("=" * 60)
 
         counters = RunCounters()
@@ -1416,7 +1562,7 @@ def main() -> int:
         limiter = AdaptiveLimiter(cap)
         monitor = ResourceMonitor(limiter, args.cpu_limit, args.ram_limit, enabled=not args.no_throttle)
         monitor.start()
-        writer = ResultWriter(results_dir, timestamp, template)
+        writer = ResultWriter(results_dir, timestamp, template, balanced=balanced)
         started = time.perf_counter()
 
         try:
@@ -1440,6 +1586,11 @@ def main() -> int:
             'duration_seconds': round(duration, 1),
             'prompt_file': template.path,
             'columns': list(template.columns),
+            'criteria_order': {
+                'design': 'Williams square',
+                'assignment': '(iteration + publication number - 1) mod number of orders; order 1 = template order',
+                'orders': {number: list(order) for number, order in enumerate(orders, start=1)},
+            } if orders else 'template order',
             'models': models,
             'publications': [p.name for p in publications],
             'iterations': args.iterations,
