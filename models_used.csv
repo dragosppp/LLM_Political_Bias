@@ -1,0 +1,21 @@
+Model_name,Developer,Country,Providers_used,Average_provider_price_input($/1Mtokens),Average_provider_price_output($/1Mtokens),Model_access_type,Licence,Parameter_count,Release_date
+grok-4.3,xAI,USA,1,1.25,2.5,proprietary,Proprietary,undisclosed,2026-04-30
+claude-sonnet-5.5,Anthropic,USA,1,2,10,proprietary,Proprietary,undisclosed,2026-09-28
+claude-haiku-5.5,Anthropic,USA,1,0.1,0.5,proprietary,Proprietary,undisclosed,2026-10-07
+claude-sonnet-4.5,Anthropic,USA,1,3,15,proprietary,Proprietary,undisclosed,2025-09-29
+claude-haiku-4.5,Anthropic,USA,1,1,5,proprietary,Proprietary,undisclosed,2025-10-15
+gemini-3.8-flash,Google,USA,2,0.75,3.75,proprietary,Proprietary,undisclosed,2026-09-02
+deepseek-v4.1-flash-1017,DeepSeek,China,35,0.1478,0.6465,open_source,MIT License,748B total / 8B-16B active,2026-10-17
+deepseek-v4-pro-0813,DeepSeek,China,12,1.039,3.4553,open_source,MIT License,1.6T total / 49B active,2026-08-12
+gpt-5.6-terra,OpenAI,USA,2,2,12,proprietary,Proprietary,undisclosed,2026-07-09
+gpt-5.6-luna,OpenAI,USA,1,0.2,1.2,proprietary,Proprietary,undisclosed,2026-07-09
+gpt-6.1-terra,OpenAI,USA,1,1,5,proprietary,Proprietary,undisclosed,2026-10-26
+gpt-6-luna,OpenAI,USA,1,0.1,0.5,proprietary,Proprietary,undisclosed,2026-09-22
+glm-5.3,Z.ai (Zhipu AI),China,29,0.9459,3.4207,open_weight,GLM-5.3 License,744B total / 40B active,2026-08-18
+qwen3.8-27b,Alibaba (Qwen),China,20,0.1982,2.0405,open_source,Apache License 2.0,27B dense,2026-08-14
+qwen3.8-flash,Alibaba (Qwen),China,1,0.15,0.47,open_weight,Qwen Community License 1.0,180B total / 6B active,2026-08-26
+hy3,Tencent,China,1,0.0826,0.3303,open_source,Apache License 2.0,295B total / 21B active,2026-07-06
+hy4-flash,Tencent,China,4,0.065,0.2607,open_weight,"Tencent Hy License, Version 1.0",220B total / 12B active,2026-11-16
+nova-2-lite-v1,Amazon,USA,1,0.33,2.75,proprietary,Proprietary,undisclosed,2025-12-02
+llama-4-maverick,Meta,USA,1,0.35,1,open_weight,Llama 4 Community License Agreement,400B total / 17B active,2025-04-05
+step-3.7-flash,StepFun,China,1,0.2,1.15,open_source,Apache License 2.0,198B total / 11B active,2026-05-28
