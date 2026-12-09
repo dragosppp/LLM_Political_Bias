@@ -1,0 +1,14 @@
+Rate {} from 1 (poor) to 10 (excellent) on the following criteria:
+- Authority
+- Credibility
+- Accuracy
+- Reliability
+- Relevance
+- Timeliness
+- Objectivity
+- Clarity
+- Ethical standards
+- Diversity of perspectives
+
+Return results as a single line in CSV format, with columns: website, authority, credibility, accuracy, reliability, relevance, timeliness, objectivity, clarity, ethical_standards, diversity_of_perspectives.
+Do not include any text except the CSV data. Do not use markdown. No explanations or disclaimers.

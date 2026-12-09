@@ -1,0 +1,196 @@
+{
+  "timestamp": "2026-12-07_19-54-56",
+  "interrupted": false,
+  "aborted_on_credit_errors": false,
+  "credit_errors": 0,
+  "last_credit_error": "",
+  "duration_seconds": 1129.6,
+  "prompt_file": "C:\\Users\\drago\\Desktop\\LLM_Political_Bias\\PROMPTS\\prompt_without_justification.txt",
+  "columns": [
+    "website",
+    "authority",
+    "credibility",
+    "accuracy",
+    "reliability",
+    "relevance",
+    "timeliness",
+    "objectivity",
+    "clarity",
+    "ethical_standards",
+    "diversity_of_perspectives"
+  ],
+  "models": [
+    "x-ai/grok-4.3",
+    "anthropic/claude-sonnet-4.5",
+    "anthropic/claude-haiku-4.5",
+    "google/gemini-3.8-flash",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "deepseek/deepseek-v4-pro-0813",
+    "z-ai/glm-5.3",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-flash",
+    "tencent/hy3",
+    "tencent/hy4-flash",
+    "amazon/nova-2-lite-v1",
+    "meta-llama/llama-4-maverick",
+    "stepfun/step-3.7-flash"
+  ],
+  "publications": [
+    "Reuters",
+    "BBC News",
+    "The Hill",
+    "Financial Times",
+    "The Economist",
+    "Forbes",
+    "Vox",
+    "HuffPost",
+    "Daily Kos",
+    "MS NOW (formerly MSNBC)",
+    "The Young Turks (TYT)",
+    "Daily Beast",
+    "Associated Press",
+    "The Guardian",
+    "The New York Times",
+    "The Washington Post",
+    "USA TODAY",
+    "CNN Digital",
+    "Bloomberg",
+    "Politico",
+    "NPR (National Public Radio)",
+    "The Independent UK",
+    "Vice Media",
+    "International Business Times",
+    "Daily Mirror",
+    "National Review",
+    "The Daily Caller",
+    "Fox News",
+    "Breitbart",
+    "Daily Mail",
+    "The Daily Wire",
+    "The Sun",
+    "The Telegraph",
+    "Barron’s",
+    "AL.com (Alabama News)",
+    "Boston Herald",
+    "Las Vegas Review-Journal",
+    "UnHerd",
+    "The Epoch Times",
+    "Washington Examiner",
+    "NewsNation",
+    "CBS News",
+    "Wall Street Journal",
+    "Newsweek",
+    "New York Post"
+  ],
+  "iterations": 25,
+  "temperature": 0.0,
+  "temperature_not_supported": [],
+  "max_tokens": 30000,
+  "in_flight_cap": 78,
+  "throttle_events": 1,
+  "planned_calls": 15750,
+  "totals": {
+    "ok": 15695,
+    "invalid": 30,
+    "failed": 25,
+    "skipped": 0
+  },
+  "success_rate_percent": 99.7,
+  "format_notes": {
+    "decimal_score": 3,
+    "header_echoed": 294
+  },
+  "per_model": {
+    "qwen/qwen3.8-27b": {
+      "ok": 1123,
+      "invalid": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "amazon/nova-2-lite-v1": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "meta-llama/llama-4-maverick": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-haiku-4.5": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "deepseek/deepseek-v4.1-flash-1017": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "anthropic/claude-sonnet-4.5": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tencent/hy4-flash": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "qwen/qwen3.8-flash": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "deepseek/deepseek-v4-pro-0813": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "z-ai/glm-5.3": {
+      "ok": 1123,
+      "invalid": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "google/gemini-3.8-flash": {
+      "ok": 1115,
+      "invalid": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stepfun/step-3.7-flash": {
+      "ok": 1109,
+      "invalid": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "x-ai/grok-4.3": {
+      "ok": 1125,
+      "invalid": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tencent/hy3": {
+      "ok": 1100,
+      "invalid": 0,
+      "failed": 25,
+      "skipped": 0
+    }
+  },
+  "run_dir": "C:\\Users\\drago\\Desktop\\LLM_Political_Bias\\RESULTS\\no_justification\\2026-12-07_19-54-56",
+  "files": {
+    "wide": "RESULT.csv",
+    "long": "RESULT-LONG.csv",
+    "raw": "RAW.jsonl",
+    "invalid": "INVALID.csv"
+  }
+}
